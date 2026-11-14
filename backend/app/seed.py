@@ -19,6 +19,14 @@ EQUIPMENT_BY_RECIPE = {
     "potato-cheese-bake": ["oven"], "chicken-pasta": ["oven"], "tomato-cheese-pasta": ["oven"],
     "tomato-egg-rice": ["air fryer"], "garlic-fried-rice": ["air fryer"], "cheese-potato-patties": ["air fryer"],
 }
+
+CATEGORY_BY_RECIPE = {
+    "cheesy-scramble": "breakfast", "potato-egg-hash": "breakfast", "tomato-egg-rice": "breakfast",
+    "chicken-rice": "lunch", "chicken-veg-stir-fry": "lunch", "garlic-fried-rice": "lunch",
+    "tomato-chicken-rice": "dinner", "garlic-cheese-pasta": "dinner", "potato-cheese-bake": "dinner",
+    "chicken-pasta": "dinner", "cheese-potato-patties": "snack", "tomato-cheese-pasta": "dinner",
+}
+CATEGORIES = ["breakfast", "lunch", "dinner", "snack"]
 CALORIES_BY_RECIPE = {
     "chicken-rice": 480, "tomato-chicken-rice": 500, "chicken-veg-stir-fry": 430,
     "cheesy-scramble": 310, "potato-egg-hash": 390, "garlic-cheese-pasta": 540,
@@ -123,6 +131,7 @@ for recipe in RECIPES:
     recipe["prep_time_minutes"] = PREP_TIMES.get(recipe["id"], recipe["prep_time_minutes"])
     recipe["servings"] = 2
     recipe["calories_per_serving"] = CALORIES_BY_RECIPE[recipe["id"]]
+    recipe["category"] = CATEGORY_BY_RECIPE[recipe["id"]]
     recipe["equipment_required"] = EQUIPMENT_BY_RECIPE[recipe["id"]]
     staples={"salt","pepper","water","vegetable oil"}
     recipe["ingredients"] = [{"name": name, "quantity": QUANTITY_OVERRIDES.get(recipe["id"], {}).get(name, QUANTITY_BY_INGREDIENT[name]), "is_staple": name in staples} for name in recipe["ingredients"]]
@@ -134,7 +143,7 @@ def seed(connection):
     session=Session(bind=connection)
     for data in RECIPES:
         if session.get(Recipe, data["id"]): continue
-        recipe=Recipe(id=data["id"],name=data["name"],image_url=data["image_url"],prep_time_minutes=data["prep_time_minutes"],servings=data["servings"],calories_per_serving=data["calories_per_serving"])
+        recipe=Recipe(id=data["id"],name=data["name"],category=data["category"],image_url=data["image_url"],prep_time_minutes=data["prep_time_minutes"],servings=data["servings"],calories_per_serving=data["calories_per_serving"])
         recipe.ingredients=[Ingredient(name=i["name"],quantity=i["quantity"],is_staple=i["is_staple"],position=n) for n,i in enumerate(data["ingredients"])]
         recipe.steps=[Step(**s) for s in data["steps"]]
         recipe.equipment=[RecipeEquipment(name=name) for name in data["equipment_required"]]

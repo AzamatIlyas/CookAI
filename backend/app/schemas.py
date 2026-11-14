@@ -8,6 +8,8 @@ class RecommendationRequest(BaseModel):
     ingredients: list[str]
     equipment_available: list[str] | None = None
     max_prep_time_minutes: int | None = Field(default=None, ge=1, le=240)
+    category: str | None = Field(default=None, max_length=40)
+    max_calories: int | None = Field(default=None, ge=50, le=5000)
     @field_validator("ingredients")
     @classmethod
     def nonempty(cls, value):
@@ -25,8 +27,9 @@ class RecommendationRequest(BaseModel):
             raise ValueError(f"Unsupported equipment: {', '.join(invalid)}")
         return sorted(set(normalized))
 class Recommendation(BaseModel):
-    id: str; name: str; image_url: str; prep_time_minutes: int; match_percent: int
+    id: str; name: str; category: str; image_url: str; prep_time_minutes: int; calories_per_serving: int | None; servings: int; match_percent: int
     available_ingredients: list[str]; missing_ingredients: list[str]; equipment_required: list[str]
+    is_favorite: bool = False
 class IngredientOut(BaseModel):
     name: str; quantity: str; is_staple: bool
     model_config = ConfigDict(from_attributes=True)
@@ -34,7 +37,7 @@ class StepOut(BaseModel):
     step_number: int; text: str; image_url: str | None; time_minutes: int | None; temperature: str | None
     model_config = ConfigDict(from_attributes=True)
 class RecipeOut(BaseModel):
-    id: str; name: str; image_url: str; prep_time_minutes: int; servings: int
+    id: str; name: str; category: str; image_url: str; prep_time_minutes: int; servings: int
     calories_per_serving: int | None; equipment_required: list[str]
     ingredients: list[IngredientOut]; steps: list[StepOut]
 class FeedbackRequest(BaseModel):
@@ -54,3 +57,38 @@ class FeedbackRequest(BaseModel):
 class FeedbackOut(BaseModel):
     id: int; attempt_id: str; recipe_id: str; outcome: str; variant: str; comment: str | None; difficulty: int | None
     model_config = ConfigDict(from_attributes=True)
+
+class RecipeSearch(BaseModel):
+    q: str | None = Field(default=None, max_length=100)
+    category: str | None = Field(default=None, max_length=40)
+    max_prep_time_minutes: int | None = Field(default=None, ge=1, le=240)
+    max_calories: int | None = Field(default=None, ge=50, le=5000)
+    sort_by: Literal["match", "time", "calories", "name"] = "match"
+
+class FavoriteRequest(BaseModel):
+    user_id: UUID
+    recipe_id: str
+
+class AssistantRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    ingredients: list[str] = Field(default_factory=list, max_length=30)
+    max_prep_time_minutes: int | None = Field(default=None, ge=1, le=240)
+    category: str | None = Field(default=None, max_length=40)
+
+    @field_validator("message")
+    @classmethod
+    def nonblank_message(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Write a question for the cooking assistant.")
+        return value
+
+    @field_validator("ingredients")
+    @classmethod
+    def clean_ingredients(cls, value: list[str]) -> list[str]:
+        return [item.strip()[:80] for item in value if item.strip()][:30]
+
+class AssistantResponse(BaseModel):
+    reply: str
+    mode: Literal["ai", "catalog"]
+    recipe_ids: list[str] = Field(default_factory=list)

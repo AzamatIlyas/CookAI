@@ -8,6 +8,9 @@ def rank_recipes(
     user_ingredients: list[str],
     equipment_available: list[str] | None = None,
     max_prep_time_minutes: int | None = None,
+    category: str | None = None,
+    max_calories: int | None = None,
+    sort_by: str = "match",
 ) -> list[dict]:
     pantry = {normalize_ingredient(x) for x in user_ingredients}
     ranked = []
@@ -16,10 +19,21 @@ def rank_recipes(
             continue
         if max_prep_time_minutes is not None and recipe["prep_time_minutes"] > max_prep_time_minutes:
             continue
+        if category and recipe.get("category") != category:
+            continue
+        if max_calories is not None and (recipe.get("calories_per_serving") is None or recipe["calories_per_serving"] > max_calories):
+            continue
         required = [i for i in recipe["ingredients"] if not i["is_staple"]]
         present = [i for i in required if normalize_ingredient(i["name"]) in pantry]
         missing = [i["name"] for i in required if normalize_ingredient(i["name"]) not in pantry]
         ranked.append({**recipe, "available_ingredients": [i["name"] for i in present],
             "missing_ingredients": missing, "match_percent": calculate_match(len(present), len(required))})
-    ranked.sort(key=lambda r: (-r["match_percent"], len(r["missing_ingredients"]), r["prep_time_minutes"]))
+    if sort_by == "time":
+        ranked.sort(key=lambda r: (r["prep_time_minutes"], -r["match_percent"], r["name"].lower()))
+    elif sort_by == "calories":
+        ranked.sort(key=lambda r: (r["calories_per_serving"] or 99999, -r["match_percent"], r["name"].lower()))
+    elif sort_by == "name":
+        ranked.sort(key=lambda r: r["name"].lower())
+    else:
+        ranked.sort(key=lambda r: (-r["match_percent"], len(r["missing_ingredients"]), r["prep_time_minutes"]))
     return ranked[:3]

@@ -13,6 +13,7 @@ depends_on = None
 def upgrade():
     op.add_column("recipes", sa.Column("servings", sa.Integer(), nullable=True))
     op.add_column("recipes", sa.Column("calories_per_serving", sa.Integer(), nullable=True))
+    op.add_column("recipes", sa.Column("category", sa.String(length=40), nullable=False, server_default="dinner"))
     op.add_column("ingredients", sa.Column("quantity", sa.String(length=80), nullable=True))
     op.create_table(
         "recipe_equipment",
@@ -29,8 +30,8 @@ def upgrade():
     for recipe in RECIPES:
         recipe_id = recipe["id"]
         connection.execute(sa.text(
-            "UPDATE recipes SET prep_time_minutes = :prep, servings = :servings, calories_per_serving = :calories WHERE id = :recipe_id"
-        ), {"recipe_id": recipe_id, "prep": recipe["prep_time_minutes"], "servings": recipe["servings"], "calories": recipe["calories_per_serving"]})
+            "UPDATE recipes SET prep_time_minutes = :prep, servings = :servings, calories_per_serving = :calories, category = :category WHERE id = :recipe_id"
+        ), {"recipe_id": recipe_id, "prep": recipe["prep_time_minutes"], "servings": recipe["servings"], "calories": recipe["calories_per_serving"], "category": recipe["category"]})
         names = []
         for position, ingredient in enumerate(recipe["ingredients"]):
             names.append(ingredient["name"])
@@ -76,5 +77,6 @@ def upgrade():
 def downgrade():
     op.drop_table("recipe_equipment")
     op.drop_column("ingredients", "quantity")
+    op.drop_column("recipes", "category")
     op.drop_column("recipes", "calories_per_serving")
     op.drop_column("recipes", "servings")

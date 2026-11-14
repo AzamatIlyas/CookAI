@@ -58,13 +58,13 @@ def test_recipe_ingredients_match_steps():
         referenced = {name for name in known_ingredients if re.search(rf"(?<![a-z]){re.escape(name)}(?![a-z])", text)}
         assert referenced <= ingredients, recipe["id"]
 
-def test_api_validation_and_feedback_idempotency():
+def test_api_validation_and_feedback_idempotency(monkeypatch):
     engine=create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
     Session=sessionmaker(bind=engine,expire_on_commit=False)
     with Session() as db:
         for d in RECIPES:
-            r=Recipe(id=d["id"],name=d["name"],image_url=d["image_url"],prep_time_minutes=d["prep_time_minutes"])
+            r=Recipe(id=d["id"],name=d["name"],category=d["category"],image_url=d["image_url"],prep_time_minutes=d["prep_time_minutes"])
             r.servings=d["servings"]; r.calories_per_serving=d["calories_per_serving"]
             r.ingredients=[Ingredient(name=i["name"],quantity=i["quantity"],is_staple=i["is_staple"],position=n) for n,i in enumerate(d["ingredients"])]
             r.steps=[Step(**s) for s in d["steps"]]
@@ -86,6 +86,19 @@ def test_api_validation_and_feedback_idempotency():
         recipe=client.get("/api/recipes/chicken-rice").json()
         assert recipe["calories_per_serving"] and recipe["equipment_required"]==["pot","stove"]
         assert recipe["ingredients"][0]["quantity"]
+        recipes=client.get("/api/recipes?category=breakfast&max_prep_time_minutes=15&max_calories=400&sort_by=calories")
+        assert recipes.status_code==200 and len(recipes.json())==3
+        assert all(item["category"]=="breakfast" and item["prep_time_minutes"]<=15 for item in recipes.json())
+        user_id="22345678-1234-5678-1234-567812345678"
+        saved=client.post("/api/favorites",json={"user_id":user_id,"recipe_id":"chicken-rice"})
+        assert saved.status_code==201
+        assert client.post("/api/favorites",json={"user_id":user_id,"recipe_id":"chicken-rice"}).status_code==201
+        favorites=client.get(f"/api/favorites/{user_id}")
+        assert favorites.status_code==200 and len(favorites.json())==1 and favorites.json()[0]["is_favorite"] is True
+        assert client.delete(f"/api/favorites/{user_id}/chicken-rice").json()["saved"] is False
+        monkeypatch.delenv("OPENAI_API_KEY",raising=False)
+        assistant=client.post("/api/assistant",json={"message":"What can I cook?","ingredients":["egg"]})
+        assert assistant.status_code==200 and assistant.json()["mode"]=="catalog" and assistant.json()["recipe_ids"]
         payload={"attempt_id":"12345678-1234-5678-1234-567812345678","recipe_id":"chicken-rice","outcome":"cooked","variant":"A","comment":"Easy to follow","difficulty":2}
         first=client.post("/api/feedback",json=payload); second=client.post("/api/feedback",json={**payload,"outcome":"didnt_work"})
         assert first.status_code==200 and second.status_code==200 and first.json()==second.json() and first.json()["comment"]=="Easy to follow"

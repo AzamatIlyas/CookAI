@@ -6,6 +6,7 @@ class Recipe(Base):
     __tablename__ = "recipes"
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
+    category: Mapped[str] = mapped_column(String(40), default="dinner", nullable=False)
     image_url: Mapped[str] = mapped_column(String(255))
     prep_time_minutes: Mapped[int] = mapped_column(Integer)
     servings: Mapped[int] = mapped_column(Integer, default=2)
@@ -13,6 +14,7 @@ class Recipe(Base):
     ingredients: Mapped[list["Ingredient"]] = relationship(back_populates="recipe", cascade="all, delete-orphan", order_by="Ingredient.position")
     steps: Mapped[list["Step"]] = relationship(back_populates="recipe", cascade="all, delete-orphan", order_by="Step.step_number")
     equipment: Mapped[list["RecipeEquipment"]] = relationship(back_populates="recipe", cascade="all, delete-orphan", order_by="RecipeEquipment.name")
+    favorites: Mapped[list["Favorite"]] = relationship(back_populates="recipe", cascade="all, delete-orphan")
 class Ingredient(Base):
     __tablename__ = "ingredients"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -49,3 +51,11 @@ class Feedback(Base):
     variant: Mapped[str] = mapped_column(String(1))
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     difficulty: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+class Favorite(Base):
+    __tablename__ = "favorites"
+    __table_args__ = (UniqueConstraint("user_id", "recipe_id", name="uq_favorite_user_recipe"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    recipe_id: Mapped[str] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False)
+    recipe: Mapped[Recipe] = relationship(back_populates="favorites")
