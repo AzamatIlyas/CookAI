@@ -66,21 +66,21 @@ The interface uses welcoming, simple language, such as **Hi! What are we cooking
 
 ### FR-09 — Cooking Equipment Preferences
 
-**Planned:** Users may specify available equipment such as a stove, oven, microwave, air fryer, or frying pan. Future recommendations should respect those constraints, for example by avoiding oven recipes when the user has no oven.
+Users can optionally filter recommendations to equipment they have: stove, oven, microwave, air fryer, pot, or frying pan. Recipes are tagged with the equipment they need, and incompatible recipes are excluded.
 
-**Acceptance criteria:** A planned interface can show equipment preferences. The feature must not be described as implemented until it is built.
+**Acceptance criteria:** Version B lets users choose available equipment, and recommendation results respect the choice. The current recipe catalog supports stove, oven, microwave, air fryer, pot, and frying pan.
 
 ### FR-10 — Cooking Time Preferences
 
-**Planned:** Users may set a maximum meal preparation time, such as under 15, 30, or 45 minutes, or no preference. Future recommendations should prioritize recipes within that limit.
+Users may set a maximum meal preparation time of 15, 30, or 45 minutes, or choose no preference. Recommendations exclude recipes over the selected limit.
 
-**Acceptance criteria:** The planned interface can show a duration choice; filtering or prioritization is not an MVP requirement.
+**Acceptance criteria:** Version B exposes the duration choices and filters the recommendation results. If no recipe fits combined constraints, the UI asks the user to broaden them.
 
 ### FR-11 — Nutritional Information and Calories
 
-**Planned:** Future versions may show estimated calories per serving and, later, protein, carbohydrates, and fat. Values require ingredient quantities and serving sizes and must be clearly labeled as estimates.
+Recipe details show estimated calories per serving. Values are approximate, based on seeded ingredient quantities and two servings; they are not verified nutrition facts. Protein, carbohydrates, and fat remain future enhancements.
 
-**Acceptance criteria:** Do not show unverified nutritional values as precise facts. Nutrition is outside the initial MVP.
+**Acceptance criteria:** Calories are labeled as approximate and shown with the serving count. No unverified value is presented as precise.
 
 ### FR-12 — Recipe Reliability and Quality
 

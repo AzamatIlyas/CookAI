@@ -1,6 +1,6 @@
 # CookAI MVP scope
 
-## Five MVP capabilities
+## Five core MVP capabilities
 
 1. Enter and remove ingredients.
 2. See exactly three ranked recipe recommendations with match percentage and missing ingredients.
@@ -20,12 +20,12 @@
 | FR-06 | Show available and missing ingredients | Implemented |
 | FR-07 | Normalize English and listed Russian ingredient names | Implemented |
 | FR-08 | Show ordered beginner-friendly recipe steps with illustrations | Implemented |
-| FR-09 | Equipment recommendations or equipment filters | Planned |
-| FR-10 | Recipe-level cooking-time filters or planning | Planned |
-| FR-11 | Nutrition information | Planned |
+| FR-09 | Filter by available stove, pot, frying pan, oven, microwave, or air fryer | Implemented |
+| FR-10 | Choose a maximum preparation time and filter recipes | Implemented |
+| FR-11 | Show estimated calories per serving | Implemented |
 | FR-12 | Record cooked / didn’t work feedback | Implemented |
 | FR-13 | Persist feedback once per client attempt | Implemented |
-| FR-14 | Premium features or paid tier | Planned |
-| FR-15 | A/B variants and independent display toggles | Implemented |
+| FR-14 | Separate free MVP from proposed video/premium features | Partial |
+| FR-15 | Record outcome with optional difficulty and comment | Implemented |
 
-Step-level time hints are displayed when provided; FR-10 cooking-time planning or filtering is not included. No user-testing feedback, IDs, quotes, or outcomes are represented as real findings.
+Version B includes optional equipment and time filters and displays recipe quantities and approximate calories. A recipe appears in a constrained search only if it meets the selected filters; incompatible recipes are excluded. A combination with no results prompts the user to broaden the search. Preparation times and calories are estimates for two servings. There is no payment flow or video content; the free/potential-premium distinction is documented only. No user-testing feedback, IDs, quotes, or outcomes are represented as real findings.

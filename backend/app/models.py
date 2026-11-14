@@ -8,16 +8,27 @@ class Recipe(Base):
     name: Mapped[str] = mapped_column(String(160))
     image_url: Mapped[str] = mapped_column(String(255))
     prep_time_minutes: Mapped[int] = mapped_column(Integer)
+    servings: Mapped[int] = mapped_column(Integer, default=2)
+    calories_per_serving: Mapped[int | None] = mapped_column(Integer, nullable=True)
     ingredients: Mapped[list["Ingredient"]] = relationship(back_populates="recipe", cascade="all, delete-orphan", order_by="Ingredient.position")
     steps: Mapped[list["Step"]] = relationship(back_populates="recipe", cascade="all, delete-orphan", order_by="Step.step_number")
+    equipment: Mapped[list["RecipeEquipment"]] = relationship(back_populates="recipe", cascade="all, delete-orphan", order_by="RecipeEquipment.name")
 class Ingredient(Base):
     __tablename__ = "ingredients"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     recipe_id: Mapped[str] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(100))
+    quantity: Mapped[str] = mapped_column(String(80), nullable=False, default="to taste")
     is_staple: Mapped[bool] = mapped_column(Boolean, default=False)
     position: Mapped[int] = mapped_column(Integer)
     recipe: Mapped[Recipe] = relationship(back_populates="ingredients")
+class RecipeEquipment(Base):
+    __tablename__ = "recipe_equipment"
+    __table_args__ = (UniqueConstraint("recipe_id", "name", name="uq_recipe_equipment"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    recipe_id: Mapped[str] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(40))
+    recipe: Mapped[Recipe] = relationship(back_populates="equipment")
 class Step(Base):
     __tablename__ = "steps"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

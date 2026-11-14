@@ -5,7 +5,7 @@ from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
 from app.main import app
 from app.db import get_db
-from app.models import Base, Recipe, Feedback
+from app.models import Base, Recipe, Feedback, RecipeEquipment, Ingredient, Step
 from app.seed import RECIPES
 from app.matching import calculate_match, rank_recipes
 from app.normalize import normalize_ingredient
@@ -25,6 +25,29 @@ def test_always_three():
     ranked=rank_recipes([{ "id":str(n), "ingredients":[{"name":"x","is_staple":False}],"prep_time_minutes":n} for n in range(5)], ["unknown"])
     assert len(ranked)==3 and all(r["match_percent"]==0 for r in ranked)
 
+def test_equipment_and_time_constraints():
+    data=[{"id":r["id"],"prep_time_minutes":r["prep_time_minutes"],"equipment_required":r["equipment_required"],
+        "ingredients":r["ingredients"]} for r in RECIPES]
+    stove=rank_recipes(data,["rice"],["stove","pot","frying pan"])
+    fast=rank_recipes(data,["egg"],max_prep_time_minutes=15)
+    assert len(stove)==3 and all(set(x["equipment_required"]) <= {"stove","pot","frying pan"} for x in stove)
+    assert len(fast)==3 and all(x["prep_time_minutes"]<=15 for x in fast)
+
+def test_recipe_metadata_is_complete():
+    assert len(RECIPES)==12
+    for recipe in RECIPES:
+        assert recipe["servings"] > 0 and recipe["calories_per_serving"] > 0
+        assert recipe["equipment_required"]
+        assert all(i["quantity"].strip() for i in recipe["ingredients"])
+        first_step = recipe["steps"][0]["text"].lower()
+        for ingredient in recipe["ingredients"]:
+            amount = ingredient["quantity"].split(",")[0].lower()
+            tokens = amount.split()
+            if tokens[0] == "a":
+                assert " ".join(tokens) in first_step, (recipe["id"], ingredient["name"], amount)
+            else:
+                assert tokens[0] in first_step and (len(tokens) == 1 or tokens[1] in first_step), (recipe["id"], ingredient["name"], amount)
+
 def test_recipe_ingredients_match_steps():
     all_ingredients = {i["name"].lower() for recipe in RECIPES for i in recipe["ingredients"]}
     known_ingredients = {name for name in all_ingredients if not any(name != other and name in other.split() for other in all_ingredients)}
@@ -42,9 +65,10 @@ def test_api_validation_and_feedback_idempotency():
     with Session() as db:
         for d in RECIPES:
             r=Recipe(id=d["id"],name=d["name"],image_url=d["image_url"],prep_time_minutes=d["prep_time_minutes"])
-            from app.models import Ingredient, Step
-            r.ingredients=[Ingredient(name=i["name"],is_staple=i["is_staple"],position=n) for n,i in enumerate(d["ingredients"])]
+            r.servings=d["servings"]; r.calories_per_serving=d["calories_per_serving"]
+            r.ingredients=[Ingredient(name=i["name"],quantity=i["quantity"],is_staple=i["is_staple"],position=n) for n,i in enumerate(d["ingredients"])]
             r.steps=[Step(**s) for s in d["steps"]]
+            r.equipment=[RecipeEquipment(name=name) for name in d["equipment_required"]]
             db.add(r)
         db.commit()
     def override():
@@ -57,9 +81,14 @@ def test_api_validation_and_feedback_idempotency():
         assert client.post("/api/recommendations",json={"ingredients":[]}).status_code==422
         assert "at least one ingredient" in client.post("/api/recommendations",json={"ingredients":[]}).text.lower()
         assert len(client.post("/api/recommendations",json={"ingredients":["rice"]}).json())==3
-        payload={"attempt_id":"12345678-1234-5678-1234-567812345678","recipe_id":"chicken-rice","outcome":"cooked","variant":"A"}
+        limited=client.post("/api/recommendations",json={"ingredients":["rice"],"equipment_available":["stove","pot","frying pan"],"max_prep_time_minutes":45})
+        assert limited.status_code==200 and len(limited.json())==3
+        recipe=client.get("/api/recipes/chicken-rice").json()
+        assert recipe["calories_per_serving"] and recipe["equipment_required"]==["pot","stove"]
+        assert recipe["ingredients"][0]["quantity"]
+        payload={"attempt_id":"12345678-1234-5678-1234-567812345678","recipe_id":"chicken-rice","outcome":"cooked","variant":"A","comment":"Easy to follow","difficulty":2}
         first=client.post("/api/feedback",json=payload); second=client.post("/api/feedback",json={**payload,"outcome":"didnt_work"})
-        assert first.status_code==200 and second.status_code==200 and first.json()==second.json()
+        assert first.status_code==200 and second.status_code==200 and first.json()==second.json() and first.json()["comment"]=="Easy to follow"
         with Session() as db: assert len(db.scalars(select(Feedback)).all())==1
     finally:
         app.dependency_overrides.clear(); Base.metadata.drop_all(engine); engine.dispose()
