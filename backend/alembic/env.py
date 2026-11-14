@@ -3,7 +3,9 @@ from sqlalchemy import engine_from_config, pool
 import os
 from app.models import Base
 config = context.config
-config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL", config.get_main_option("sqlalchemy.url")))
+database_url = os.getenv("DATABASE_URL", config.get_main_option("sqlalchemy.url"))
+# ConfigParser treats percent-encoded URL credentials as interpolation syntax.
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 target_metadata = Base.metadata
 def run_migrations_offline():
     context.configure(url=config.get_main_option("sqlalchemy.url"), target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle":"named"})

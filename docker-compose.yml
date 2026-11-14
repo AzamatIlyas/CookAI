@@ -15,7 +15,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cookai}:${POSTGRES_PASSWORD:-cookai}@db:5432/${POSTGRES_DB:-cookai}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://${POSTGRES_USER:-cookai}:${POSTGRES_PASSWORD:-cookai}@db:5432/${POSTGRES_DB:-cookai}}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}

@@ -4,7 +4,7 @@ Ingredient-based cooking ideas for everyday kitchens. This MVP includes two usab
 
 ## Run
 
-Copy `.env.example` to `.env` if you want to customize the local database, then run `docker compose up --build`. Open <http://localhost:5173> (the app redirects to Version A) or visit `/b` for Version B. The API health endpoint is <http://localhost:8000/api/health>.
+Copy `.env.example` to `.env`, then set `DATABASE_URL` to your PostgreSQL connection string. The default points to the local Compose database; for a remote database, use its host, credentials, and any required SSL options. Run `docker compose up --build`; Alembic applies pending migrations before the API starts. Use a database reserved for CookAI migrations. Open <http://localhost:5173> (the app redirects to Version A) or visit `/b` for Version B. The API health endpoint is <http://localhost:8000/api/health>.
 
 ## Images
 

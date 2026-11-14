@@ -31,6 +31,6 @@ Match percentage is `round(available required ingredients / total non-staple req
 
 ## Run locally
 
-From the repository root, run `docker compose up --build`, then open `http://localhost:5173` or `http://localhost:5173/b`. Health is available at `http://localhost:8000/api/health`.
+From the repository root, copy `.env.example` to `.env` and set `DATABASE_URL` to the target PostgreSQL URL. The example defaults to the local Compose database; remote hosts may require SSL query parameters such as `sslmode=require`. Run `docker compose up --build`; the backend runs `alembic upgrade head` against that URL before serving requests. Use an empty database/schema reserved for CookAI because the initial migration creates its four tables and inserts the 12 starter recipes. Then open `http://localhost:5173` or `http://localhost:5173/b`. Health is available at `http://localhost:8000/api/health`.
 
 For backend tests, from `backend/` run `pytest`. For frontend checks, from `frontend/` run `npm run build` and `npm test`. The screenshot script is `scripts/capture_screenshots.ts`; it expects the Compose services to be running and a Playwright Chromium installation.
