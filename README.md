@@ -4,7 +4,7 @@ Ingredient-based cooking ideas for everyday kitchens. CookAI includes two usabil
 
 ## Run
 
-Copy `.env.example` to `.env`, then set `DATABASE_URL` to your PostgreSQL connection string. The default points to the local Compose database; for a remote database, use its host, credentials, and any required SSL options. To enable live AI replies, set `OPENAI_API_KEY`; `OPENAI_MODEL` and `OPENAI_BASE_URL` can select an OpenAI-compatible provider. Without a key, the assistant uses the local recipe catalog. Run `docker compose up --build`; Alembic applies pending migrations before the API starts. Use a database reserved for CookAI migrations. Open <http://localhost:5173> (the app redirects to Version A) or visit `/b` for Version B. The API health endpoint is <http://localhost:8000/api/health>.
+Copy `.env.example` to `.env`, then set `DATABASE_URL` to your PostgreSQL connection string. The default points to the local Compose database; for a remote database, use its host, credentials, and any required SSL options. The example configures Groq's OpenAI-compatible API; set `OPENAI_API_KEY` to a Groq API key to enable live AI replies. `OPENAI_MODEL` and `OPENAI_BASE_URL` can select another compatible provider. Without a key, the assistant uses the local recipe catalog. Run `docker compose up --build`; Alembic applies pending migrations before the API starts. Use a database reserved for CookAI migrations. Open <http://localhost:5173> (the app redirects to Version A) or visit `/b` for Version B. The API health endpoint is <http://localhost:8000/api/health>.
 
 ## Images
 
