@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from .db import get_db
 from .models import Recipe, Feedback
@@ -28,5 +29,14 @@ def feedback(body: FeedbackRequest, db: Session = Depends(get_db)):
     if prior: return prior
     if not db.get(Recipe, body.recipe_id): raise HTTPException(404, "Recipe not found.")
     item = Feedback(**body.model_dump())
-    db.add(item); db.commit(); db.refresh(item)
+    db.add(item)
+    try:
+        db.commit()
+        db.refresh(item)
+    except IntegrityError:
+        db.rollback()
+        prior = db.scalar(select(Feedback).where(Feedback.attempt_id == body.attempt_id))
+        if prior is not None:
+            return prior
+        raise
     return item

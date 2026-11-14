@@ -2,9 +2,9 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: cookai
-      POSTGRES_USER: cookai
-      POSTGRES_PASSWORD: cookai
+      POSTGRES_DB: ${POSTGRES_DB:-cookai}
+      POSTGRES_USER: ${POSTGRES_USER:-cookai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cookai}
     ports: ["5432:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cookai -d cookai"]
@@ -15,7 +15,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://cookai:cookai@db:5432/cookai
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cookai}:${POSTGRES_PASSWORD:-cookai}@db:5432/${POSTGRES_DB:-cookai}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}

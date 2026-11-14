@@ -26,10 +26,14 @@ def test_always_three():
     assert len(ranked)==3 and all(r["match_percent"]==0 for r in ranked)
 
 def test_recipe_ingredients_match_steps():
+    all_ingredients = {i["name"].lower() for recipe in RECIPES for i in recipe["ingredients"]}
+    known_ingredients = {name for name in all_ingredients if not any(name != other and name in other.split() for other in all_ingredients)}
     for recipe in RECIPES:
         text=" ".join(step["text"].lower() for step in recipe["steps"])
         ingredients={i["name"].lower() for i in recipe["ingredients"]}
         assert all(name in text for name in ingredients), recipe["id"]
+        referenced = {name for name in known_ingredients if re.search(rf"(?<![a-z]){re.escape(name)}(?![a-z])", text)}
+        assert referenced <= ingredients, recipe["id"]
 
 def test_api_validation_and_feedback_idempotency():
     engine=create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)

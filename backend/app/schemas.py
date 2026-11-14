@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Literal
+from uuid import UUID
 
 class RecommendationRequest(BaseModel):
     ingredients: list[str]
@@ -29,6 +30,13 @@ class FeedbackRequest(BaseModel):
     variant: Literal["A", "B"]
     comment: str | None = None
     difficulty: int | None = Field(default=None, ge=1, le=5)
+    @field_validator("attempt_id")
+    @classmethod
+    def valid_attempt_id(cls, value: str) -> str:
+        try:
+            return str(UUID(value))
+        except ValueError as error:
+            raise ValueError("attempt_id must be a valid UUID.") from error
 class FeedbackOut(BaseModel):
     id: int; attempt_id: str; recipe_id: str; outcome: str; variant: str; comment: str | None; difficulty: int | None
     model_config = ConfigDict(from_attributes=True)
