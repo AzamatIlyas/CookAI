@@ -1,0 +1,61 @@
+import re
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker, selectinload
+from sqlalchemy.pool import StaticPool
+from fastapi.testclient import TestClient
+from app.main import app
+from app.db import get_db
+from app.models import Base, Recipe, Feedback
+from app.seed import RECIPES
+from app.matching import calculate_match, rank_recipes
+from app.normalize import normalize_ingredient
+
+
+def test_match_formula():
+    assert calculate_match(4, 5) == 80
+
+def test_normalization():
+    assert normalize_ingredient("  TOMATOES  ") == "tomato"
+    assert normalize_ingredient("potatoes") == "potato"
+    assert normalize_ingredient("eggs") == "egg"
+    assert normalize_ingredient("Chicken breast") == "chicken"
+    assert normalize_ingredient("  КУРИЦА ") == "chicken"
+
+def test_always_three():
+    ranked=rank_recipes([{ "id":str(n), "ingredients":[{"name":"x","is_staple":False}],"prep_time_minutes":n} for n in range(5)], ["unknown"])
+    assert len(ranked)==3 and all(r["match_percent"]==0 for r in ranked)
+
+def test_recipe_ingredients_match_steps():
+    for recipe in RECIPES:
+        text=" ".join(step["text"].lower() for step in recipe["steps"])
+        ingredients={i["name"].lower() for i in recipe["ingredients"]}
+        assert all(name in text for name in ingredients), recipe["id"]
+
+def test_api_validation_and_feedback_idempotency():
+    engine=create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session=sessionmaker(bind=engine,expire_on_commit=False)
+    with Session() as db:
+        for d in RECIPES:
+            r=Recipe(id=d["id"],name=d["name"],image_url=d["image_url"],prep_time_minutes=d["prep_time_minutes"])
+            from app.models import Ingredient, Step
+            r.ingredients=[Ingredient(name=i["name"],is_staple=i["is_staple"],position=n) for n,i in enumerate(d["ingredients"])]
+            r.steps=[Step(**s) for s in d["steps"]]
+            db.add(r)
+        db.commit()
+    def override():
+        db=Session()
+        try: yield db
+        finally: db.close()
+    app.dependency_overrides[get_db]=override
+    try:
+        client=TestClient(app)
+        assert client.post("/api/recommendations",json={"ingredients":[]}).status_code==422
+        assert "at least one ingredient" in client.post("/api/recommendations",json={"ingredients":[]}).text.lower()
+        assert len(client.post("/api/recommendations",json={"ingredients":["rice"]}).json())==3
+        payload={"attempt_id":"12345678-1234-5678-1234-567812345678","recipe_id":"chicken-rice","outcome":"cooked","variant":"A"}
+        first=client.post("/api/feedback",json=payload); second=client.post("/api/feedback",json={**payload,"outcome":"didnt_work"})
+        assert first.status_code==200 and second.status_code==200 and first.json()==second.json()
+        with Session() as db: assert len(db.scalars(select(Feedback)).all())==1
+    finally:
+        app.dependency_overrides.clear(); Base.metadata.drop_all(engine); engine.dispose()
