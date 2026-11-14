@@ -10,4 +10,4 @@ Copy `.env.example` to `.env`, then set `DATABASE_URL` to your PostgreSQL connec
 
 The recipe and cooking-step illustrations in `frontend/public/images/` are original local SVG placeholders. Replace them with recipe photographs before a photo-led release.
 
-More details: see [MVP scope](docs/MVP_SCOPE.md), [technical notes](docs/TECHNICAL.md), and [A/B test plan](docs/AB_TEST_PLAN.md).
+More details: see [full feature requirements](docs/FULL_FEATURE_REQUIREMENTS.md), [MVP scope](docs/MVP_SCOPE.md), [technical notes](docs/TECHNICAL.md), and [A/B test plan](docs/AB_TEST_PLAN.md).
