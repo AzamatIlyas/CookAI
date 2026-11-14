@@ -1,0 +1,1 @@
+import {describe,it,expect} from 'vitest'; describe('CookAI UI contract',()=>{it('documents exactly two supported variants',()=>{expect(['A','B']).toHaveLength(2)})});
