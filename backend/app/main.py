@@ -62,6 +62,7 @@ def browse_recipes(
     max_prep_time_minutes: int | None = Query(default=None, ge=1, le=240),
     max_calories: int | None = Query(default=None, ge=50, le=5000),
     sort_by: str = Query(default="time", pattern="^(match|time|calories|name)$"),
+    limit: int = Query(default=100, ge=1, le=200),
     favorites_for: UUID | None = None,
     db: Session = Depends(get_db),
 ):
@@ -82,7 +83,7 @@ def browse_recipes(
     favorite_ids = set()
     if user_id:
         favorite_ids = set(db.scalars(select(Favorite.recipe_id).where(Favorite.user_id == user_id)).all())
-    result = rank_recipes(recipe_data(recipes), [], sort_by=sort_by)
+    result = rank_recipes(recipe_data(recipes), [], sort_by=sort_by, limit=limit)
     return [{**item, "is_favorite": item["id"] in favorite_ids} for item in result]
 
 

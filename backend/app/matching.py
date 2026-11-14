@@ -11,6 +11,7 @@ def rank_recipes(
     category: str | None = None,
     max_calories: int | None = None,
     sort_by: str = "match",
+    limit: int | None = 3,
 ) -> list[dict]:
     pantry = {normalize_ingredient(x) for x in user_ingredients}
     ranked = []
@@ -36,4 +37,4 @@ def rank_recipes(
         ranked.sort(key=lambda r: r["name"].lower())
     else:
         ranked.sort(key=lambda r: (-r["match_percent"], len(r["missing_ingredients"]), r["prep_time_minutes"]))
-    return ranked[:3]
+    return ranked if limit is None else ranked[:limit]
