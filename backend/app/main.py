@@ -29,9 +29,21 @@ from .ai import complete as ai_complete
 from .seed import CATEGORIES
 
 app = FastAPI(title="CookAI API", version="1.1.0")
-origins = [origin.strip() for origin in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
+origins = [origin.strip() for origin in os.getenv(
+    "FRONTEND_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173,https://cook-ai-theta.vercel.app",
+).split(",") if origin.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Content-Type"])
+
+
+def cookie_is_secure() -> bool:
+    return os.getenv("COOKIE_SECURE", "false").lower() in {"1", "true", "yes"}
+
+
+def cookie_samesite() -> str:
+    # Vercel and Render are different sites; cross-site session cookies require None + Secure.
+    return "none" if cookie_is_secure() else "lax"
 
 DUMMY_PASSWORD_HASH = hash_password("CookAI dummy account password")
 TRIAL_COOKIE = "cookai_trial"
@@ -63,8 +75,7 @@ def create_session_for(user: User, db: Session, response: Response):
     db.commit()
     response.set_cookie(
         key=SESSION_COOKIE, value=raw_token, max_age=SESSION_DAYS * 24 * 60 * 60,
-        httponly=True, secure=os.getenv("COOKIE_SECURE", "false").lower() in {"1", "true", "yes"},
-        samesite="strict", path="/",
+        httponly=True, secure=cookie_is_secure(), samesite=cookie_samesite(), path="/",
     )
 
 
@@ -113,8 +124,7 @@ def guest_trial_from_request(request: Request, response: Response, db: Session) 
     db.commit()
     response.set_cookie(
         key=TRIAL_COOKIE, value=raw_token, max_age=TRIAL_DAYS * 24 * 60 * 60,
-        httponly=True, secure=os.getenv("COOKIE_SECURE", "false").lower() in {"1", "true", "yes"},
-        samesite="strict", path="/",
+        httponly=True, secure=cookie_is_secure(), samesite=cookie_samesite(), path="/",
     )
     return trial
 
@@ -346,8 +356,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
             session.revoked_at = datetime.now(timezone.utc)
             db.commit()
     response.delete_cookie(key=SESSION_COOKIE, path="/", httponly=True,
-                           secure=os.getenv("COOKIE_SECURE", "false").lower() in {"1", "true", "yes"},
-                           samesite="strict")
+                           secure=cookie_is_secure(), samesite=cookie_samesite())
     return {"message": "Signed out."}
 
 
