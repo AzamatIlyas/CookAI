@@ -1,3 +1,5 @@
+import {useLanguage} from './LanguageContext';
+
 export const allergenOptions=[
  {value:'milk',label:'Milk'},
  {value:'egg',label:'Egg'},
@@ -33,11 +35,12 @@ function PreferenceChoices({title,options,selected,onChange}:{title:string;optio
 }
 
 export default function FoodPreferences({allergensToAvoid,dietaryPreferences,onAllergensChange,onDietaryChange}:Props){
+ const {tr}=useLanguage();
  const selectedCount=allergensToAvoid.length+dietaryPreferences.length;
  return <details className="mt-5 rounded-2xl bg-white p-4 shadow-sm">
-  <summary className="cursor-pointer font-semibold">Allergies and food preferences{selectedCount?` · ${selectedCount} selected`:''}</summary>
-  <p className="mt-2 text-xs leading-5 text-slate-600">Recipes are filtered by the ingredient names in our catalog. This cannot detect cross-contact or ingredients missing from a source, so check labels and recipe sources for severe allergies.</p>
-  <PreferenceChoices title="Avoid these allergens" options={allergenOptions} selected={allergensToAvoid} onChange={onAllergensChange}/>
-  <PreferenceChoices title="Dietary preferences" options={dietaryOptions} selected={dietaryPreferences} onChange={onDietaryChange}/>
+  <summary className="cursor-pointer font-semibold">{tr('Allergies and food preferences','Аллергии и предпочтения в еде')}{selectedCount?` · ${selectedCount} ${tr('selected','выбрано')}`:''}</summary>
+  <p className="mt-2 text-xs leading-5 text-slate-600">{tr('Recipes are filtered by the ingredient names in our catalog. This cannot detect cross-contact or ingredients missing from a source, so check labels and recipe sources for severe allergies.','Рецепты фильтруются по ингредиентам из нашего каталога. Фильтр не выявляет следы аллергенов и ингредиенты, не указанные в источнике. При сильной аллергии проверяйте упаковки и оригинальные рецепты.')}</p>
+  <PreferenceChoices title={tr('Avoid these allergens','Исключить аллергены')} options={allergenOptions.map(option=>({...option,label:tr(option.label,({Milk:'Молоко',Egg:'Яйца',Fish:'Рыба','Crustacean shellfish':'Ракообразные','Tree nuts':'Орехи',Peanuts:'Арахис',Wheat:'Пшеница',Soy:'Соя',Sesame:'Кунжут'} as Record<string,string>)[option.label])}))} selected={allergensToAvoid} onChange={onAllergensChange}/>
+  <PreferenceChoices title={tr('Dietary preferences','Тип питания')} options={dietaryOptions.map(option=>({...option,label:tr(option.label,({Vegetarian:'Вегетарианское',Vegan:'Веганское','Gluten-free':'Без глютена','Dairy-free':'Без молочных продуктов'} as Record<string,string>)[option.label])}))} selected={dietaryPreferences} onChange={onDietaryChange}/>
  </details>;
 }

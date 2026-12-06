@@ -4,7 +4,6 @@ import json
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
-import httpx
 from fastapi import FastAPI, Depends, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select, or_, delete, func, update
@@ -697,22 +696,17 @@ async def assistant(body: AssistantRequest, request: Request, response: Response
                 "minutes": r["prep_time_minutes"], "calories_per_serving": r["calories_per_serving"],
                 "ingredients": [i["name"] for i in r["ingredients"] if not i["is_staple"]],
                 "equipment": r["equipment_required"]} for r in ranked[:12]]
-    base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-    model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-    payload = {"model": model, "temperature": 0.4, "max_tokens": 500, "messages": [
+    messages = [
         {"role": "system", "content": "You are CookAI, a warm cooking assistant. Reply in the same language as the user's question. Use only the supplied recipe catalog for recipe facts. Never invent nutrition facts, preparation times, quantities, or equipment. Calories are approximate when supplied; if a field is null, say that the source did not provide it. Give beginner-friendly practical answers and note food-safety concerns. If the catalog has no suitable option, say so."},
         {"role": "user", "content": f"Recipe catalog: {catalog}\nAvailable ingredients: {body.ingredients}\nTime limit: {body.max_prep_time_minutes}\nCategory: {body.category}\nAvoid allergens: {body.allergens_to_avoid}\nDietary preferences: {body.dietary_preferences}\nQuestion: {body.message}"},
-    ]}
-    try:
-        async with httpx.AsyncClient(timeout=20) as client:
-            response = await client.post(f"{base_url}/chat/completions", headers={"Authorization": f"Bearer {api_key}"}, json=payload)
-            response.raise_for_status()
-            reply = response.json()["choices"][0]["message"]["content"].strip()
-            result = AssistantResponse(reply=reply[:3000], mode="ai", recipe_ids=[r["id"] for r in ranked[:3]],
-                                       trial_remaining=trial_remaining)
-            remember_trial_recipes(db, trial, result.recipe_ids)
-            return result
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+    ]
+    reply = await ai_complete(messages, max_tokens=500)
+    if reply:
+        result = AssistantResponse(reply=reply[:3000], mode="ai", recipe_ids=[r["id"] for r in ranked[:3]],
+                                   trial_remaining=trial_remaining)
+        remember_trial_recipes(db, trial, result.recipe_ids)
+        return result
+    else:
         fallback = catalog_reply(body.message, body.ingredients, ranked)
         fallback.reply = ("AI-помощник сейчас недоступен. " if any("\u0400" <= character <= "\u04ff" for character in body.message)
                          else "The AI assistant is temporarily unavailable. ") + fallback.reply
