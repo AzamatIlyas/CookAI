@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <rect width="1200" height="675" rx="32" fill="#F4F1E9"/>
+  <circle cx="600" cy="315" r="230" fill="#FFFDF8" stroke="#D9E5DC" stroke-width="18"/>
+  <circle cx="600" cy="315" r="177" fill="#E8F0E9"/>
+  <path d="M440 333c0-75 72-133 160-133s160 58 160 133v55c0 25-20 45-45 45H485c-25 0-45-20-45-45v-55Z" fill="#1D6B52"/>
+  <path d="M417 315h366v31H417zM490 444h220v23H490z" fill="#174E3D"/>
+  <path d="M520 291c33-36 77-36 110 0s77 36 110 0" stroke="#F8E8AE" stroke-width="17" stroke-linecap="round"/>
+  <circle cx="526" cy="344" r="17" fill="#E58A62"/><circle cx="604" cy="365" r="17" fill="#E58A62"/><circle cx="682" cy="338" r="17" fill="#E58A62"/>
+  <path d="M577 263c7-32 29-51 61-57-3 34-21 54-61 57Zm38-9c16-30 43-40 73-34-14 30-37 42-73 34Z" fill="#A9C78D"/>
+  <text x="600" y="548" fill="#214637" font-family="Arial,sans-serif" font-size="30" font-weight="700" text-anchor="middle">Recipe image unavailable</text>
+</svg>

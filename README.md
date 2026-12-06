@@ -6,6 +6,16 @@ Ingredient-based cooking ideas for everyday kitchens. CookAI includes two usabil
 
 Copy `.env.example` to `.env`, then set `DATABASE_URL` to your PostgreSQL connection string. The default points to the local Compose database; for a remote database, use its host, credentials, and any required SSL options. The example configures Groq's OpenAI-compatible API; set `OPENAI_API_KEY` to a Groq API key to enable live AI replies. `OPENAI_MODEL` and `OPENAI_BASE_URL` can select another compatible provider. Without a key, the assistant uses the local recipe catalog. Run `docker compose up --build`; Alembic applies pending migrations before the API starts. Use a database reserved for CookAI migrations. Open <http://localhost:5173> (the app redirects to Version A) or visit `/b` for Version B. The API health endpoint is <http://localhost:8000/api/health>.
 
+## Docker code reload
+
+The local `docker-compose.override.yml` is loaded automatically by `docker compose`. It mounts the frontend and backend source folders into their containers and enables Vite and Uvicorn reload, so saving a source file updates the running app without rebuilding the images. Run `docker compose up --build` once after adding this configuration; afterward, ordinary code changes reload automatically. Changes to dependencies still require rebuilding the relevant service.
+
+## Accounts and email verification
+
+Guests can run three recipe searches and ask CookAI for help with up to three cooking steps; after that, new searches and recipe browsing require an account. Trial usage is kept in an HttpOnly browser cookie and expires after 30 days. For each search, deterministic ingredient matching calculates the match percentage, then Groq AI can rerank the best catalog candidates. During cooking, users can ask AI about the current recipe step; it receives that recipe's ingredients and source instruction, and it must not invent recipe quantities or timings. If the AI service is unavailable, CookAI falls back to deterministic matching and the source instruction.
+
+For local development, set `APP_ENV=development`; registration auto-verifies the account and signs in without sending email. Before deployment, set `APP_ENV=production`, then configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM` with an SMTP account. Production registration requires a single-use email verification link that expires after 24 hours. Keep `APP_BASE_URL=http://localhost:5173` and `COOKIE_SECURE=false` locally. When deploying over HTTPS, set `APP_BASE_URL` to the public site URL, update `FRONTEND_ORIGINS` to the exact site origin, and set `COOKIE_SECURE=true`. Never commit `.env` or share SMTP passwords.
+
 ## Images
 
 The recipe and cooking-step illustrations in `frontend/public/images/` are original local SVG placeholders. Replace them with recipe photographs before a photo-led release.
