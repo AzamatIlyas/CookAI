@@ -521,7 +521,7 @@ async def cooking_help(recipe_id: str, body: CookingHelpRequest, request: Reques
         help_remaining = consume_trial(db, trial, "help")
     step = item.steps[body.step_number - 1]
     answer = await ai_complete([
-        {"role": "system", "content": "You are CookAI's friendly beginner cooking guide. Answer questions about the selected recipe step or ingredient substitutions in simple language, using the same language as the user's question. Use only the recipe, the listed ingredients, and the user's pantry items. For a substitution, suggest only a practical option that uses an item the user listed; label it as optional, mention likely taste or texture changes, and say when there is no good match. Never claim a swap is identical. Do not invent times, temperatures, or quantities. If food safety matters, give conservative advice."},
+        {"role": "system", "content": f"You are CookAI's friendly beginner cooking guide. Answer questions about the selected recipe step or ingredient substitutions in simple language, always in {'Russian' if body.language == 'ru' else 'English'}, regardless of the question language. Use only the recipe, the listed ingredients, and the user's pantry items. For a substitution, suggest only a practical option that uses an item the user listed; label it as optional, mention likely taste or texture changes, and say when there is no good match. Never claim a swap is identical. Do not invent times, temperatures, or quantities. If food safety matters, give conservative advice."},
         {"role": "user", "content": json.dumps({"recipe": item.name, "step_number": body.step_number,
              "source_step": step.text,
              "ingredients": [{"name": ingredient.name, "quantity": ingredient.quantity} for ingredient in item.ingredients],
@@ -529,10 +529,13 @@ async def cooking_help(recipe_id: str, body: CookingHelpRequest, request: Reques
     ], max_tokens=300)
     ai_used = bool(answer)
     if not answer:
+        russian = body.language == "ru"
         if "substitut" in body.question.lower() or "замен" in body.question.lower():
-            answer = "AI swap suggestions are unavailable right now, so I will not guess at a replacement. Check whether one of your ingredients works with this recipe's flavor and cooking method; if not, leave it out only if the recipe allows it, or choose another recipe."
+            answer = ("Сейчас подсказки ИИ недоступны, поэтому я не буду угадывать замену. Проверьте, подходит ли один из ваших продуктов по вкусу и способу приготовления. Если подходящего варианта нет, пропустите ингредиент только если рецепт это допускает, или выберите другое блюдо." if russian else
+                      "AI swap suggestions are unavailable right now, so I will not guess at a replacement. Check whether one of your ingredients works with this recipe's flavor and cooking method; if not, leave it out only if the recipe allows it, or choose another recipe.")
         else:
-            answer = f"В этом шаге рецепт предлагает: {step.text} Если непонятно, разделите действие на небольшие части и сверяйтесь с этим шагом перед переходом дальше."
+            answer = ("Посмотрите инструкцию этого шага на экране и выполняйте её по частям. Если действие кажется непонятным, уточните его перед тем, как продолжить." if russian else
+                      f"For this step, the recipe says: {step.text} If anything is unclear, break the task into smaller actions and check each one before moving on.")
     return {"answer": answer[:2000], "ai_used": ai_used, "trial_help_remaining": help_remaining}
 
 
@@ -649,8 +652,16 @@ def feedback(body: FeedbackRequest, request: Request, response: Response,
     return item
 
 
-def catalog_reply(message: str, ingredients: list[str], recipes: list[dict]) -> AssistantResponse:
-    russian = any("\u0400" <= character <= "\u04ff" for character in message)
+def catalog_reply(message: str, ingredients: list[str], recipes: list[dict], language: str = "en") -> AssistantResponse:
+    russian = language == "ru"
+    russian_recipe_names = {
+        "chicken-rice": "Курица с рисом", "tomato-chicken-rice": "Рис с курицей и томатами",
+        "chicken-veg-stir-fry": "Курица с овощами на сковороде", "cheesy-scramble": "Яичница-скрэмбл с томатами и сыром",
+        "potato-egg-hash": "Картофель с яйцом", "garlic-cheese-pasta": "Сливочная паста с чесноком и сыром",
+        "tomato-egg-rice": "Рис с томатами и яйцом", "potato-cheese-bake": "Картофельная запеканка с сыром",
+        "chicken-pasta": "Паста с курицей в одной сковороде", "garlic-fried-rice": "Жареный рис с чесноком и яйцом",
+        "cheese-potato-patties": "Картофельные котлеты с сыром", "tomato-cheese-pasta": "Паста с томатами и сыром",
+    }
     if recipes:
         cards = recipes[:3]
         def recipe_details(recipe: dict) -> str:
@@ -658,7 +669,8 @@ def catalog_reply(message: str, ingredients: list[str], recipes: list[dict]) -> 
             calories = recipe["calories_per_serving"]
             time_text = f"{minutes} {'мин' if russian else 'min'}" if minutes is not None else ("время не указано" if russian else "time not provided")
             calorie_text = (f"около {calories} ккал на порцию" if russian else f"about {calories} kcal per serving") if calories is not None else ("калорийность не указана" if russian else "nutrition not provided")
-            return f"{recipe['name']} ({time_text}, {calorie_text})"
+            name = russian_recipe_names.get(recipe["id"], recipe["name"]) if russian else recipe["name"]
+            return f"{name} ({time_text}, {calorie_text})"
 
         names = ", ".join(recipe_details(recipe) for recipe in cards)
         reply = (f"По вашим продуктам подойдут: {names}. Откройте каталог, чтобы посмотреть состав и шаги приготовления." if russian
@@ -688,7 +700,7 @@ async def assistant(body: AssistantRequest, request: Request, response: Response
                           allergens_to_avoid=body.allergens_to_avoid, dietary_preferences=body.dietary_preferences)
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
-        result = catalog_reply(body.message, body.ingredients, ranked)
+        result = catalog_reply(body.message, body.ingredients, ranked, body.language)
         result.trial_remaining = trial_remaining
         remember_trial_recipes(db, trial, result.recipe_ids)
         return result
@@ -697,7 +709,7 @@ async def assistant(body: AssistantRequest, request: Request, response: Response
                 "ingredients": [i["name"] for i in r["ingredients"] if not i["is_staple"]],
                 "equipment": r["equipment_required"]} for r in ranked[:12]]
     messages = [
-        {"role": "system", "content": "You are CookAI, a warm cooking assistant. Reply in the same language as the user's question. Use only the supplied recipe catalog for recipe facts. Never invent nutrition facts, preparation times, quantities, or equipment. Calories are approximate when supplied; if a field is null, say that the source did not provide it. Give beginner-friendly practical answers and note food-safety concerns. If the catalog has no suitable option, say so."},
+        {"role": "system", "content": f"You are CookAI, a warm cooking assistant. Reply in {'Russian' if body.language == 'ru' else 'English'}, regardless of the language used in the question. Use only the supplied recipe catalog for recipe facts. Never invent nutrition facts, preparation times, quantities, or equipment. Calories are approximate when supplied; if a field is null, say that the source did not provide it. Give beginner-friendly practical answers and note food-safety concerns. If the catalog has no suitable option, say so."},
         {"role": "user", "content": f"Recipe catalog: {catalog}\nAvailable ingredients: {body.ingredients}\nTime limit: {body.max_prep_time_minutes}\nCategory: {body.category}\nAvoid allergens: {body.allergens_to_avoid}\nDietary preferences: {body.dietary_preferences}\nQuestion: {body.message}"},
     ]
     reply = await ai_complete(messages, max_tokens=500)
@@ -707,8 +719,8 @@ async def assistant(body: AssistantRequest, request: Request, response: Response
         remember_trial_recipes(db, trial, result.recipe_ids)
         return result
     else:
-        fallback = catalog_reply(body.message, body.ingredients, ranked)
-        fallback.reply = ("AI-помощник сейчас недоступен. " if any("\u0400" <= character <= "\u04ff" for character in body.message)
+        fallback = catalog_reply(body.message, body.ingredients, ranked, body.language)
+        fallback.reply = ("AI-помощник сейчас недоступен. " if body.language == "ru"
                          else "The AI assistant is temporarily unavailable. ") + fallback.reply
         fallback.trial_remaining = trial_remaining
         remember_trial_recipes(db, trial, fallback.recipe_ids)

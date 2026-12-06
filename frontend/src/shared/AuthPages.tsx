@@ -74,15 +74,14 @@ export function VerifyEmailPage(){
  const [params]=useSearchParams();
  const navigate=useNavigate();
  const {refresh}=useAuth();
- const [message,setMessage]=useState('');
+ const [message,setMessage]=useState('Confirming your email…');
  const [error,setError]=useState(false);
  const started=useRef(false);
  useEffect(()=>{
   if(started.current)return;
   started.current=true;
-  setMessage(tr('Confirming your email…','Подтверждаем адрес электронной почты…'));
   const token=params.get('token');
-  if(!token){setError(true);setMessage(tr('This verification link is invalid. Request a new one by registering or signing in.','Ссылка для подтверждения недействительна. Зарегистрируйтесь или войдите, чтобы запросить новую.'));return}
+  if(!token){setError(true);setMessage('This verification link is invalid. Request a new one by registering or signing in.');return}
   let active=true;
   verifyEmail(token).then(async verifiedUser=>{await refresh();if(active)navigate('/b/welcome',{replace:true,state:{email:verifiedUser.email,accountReady:true}})})
    .catch(err=>{if(active){setError(true);setMessage((err as Error).message)}});

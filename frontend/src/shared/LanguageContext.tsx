@@ -173,9 +173,21 @@ const russianMessages:Record<string,string>={
  'Choose a valid recipe category.':'Выберите допустимую категорию рецепта.',
  'Recipe not found.':'Рецепт не найден.','That cooking step does not exist.':'Такого шага приготовления нет.',
  'Shopping list can contain at most 200 items.':'В списке покупок может быть не более 200 позиций.',
+ 'Add at least one ingredient first.':'Сначала добавьте хотя бы один ингредиент.',
+ 'Choose at least one available appliance or turn off the equipment filter.':'Выберите хотя бы один доступный прибор или отключите фильтр по технике.',
+ 'No recipes match those preferences. Try a longer time limit or different equipment.':'По этим параметрам рецептов не найдено. Увеличьте время приготовления или измените набор техники.',
+ 'No recipes match your preferences. Try different ingredients or filters.':'По вашим предпочтениям рецептов не найдено. Измените ингредиенты или фильтры.',
+ 'This page is saved to your CookAI account.':'Эта страница связана с вашим аккаунтом CookAI.',
  'Your account is ready.':'Аккаунт готов. Проверьте почту, чтобы продолжить.',
  'Check your email to verify your account.':'Проверьте почту и подтвердите аккаунт.',
  'Verification email sent.':'Письмо для подтверждения отправлено.',
+ 'This development account is now verified. Sign in to continue.':'Аккаунт подтверждён. Войдите, чтобы продолжить.',
+ 'Development account created and signed in. Email sending is disabled locally.':'Аккаунт создан, вы вошли. Локально отправка почты отключена.',
+ 'If this address can be registered, a verification email will be sent.':'Если адрес можно зарегистрировать, мы отправим письмо для подтверждения.',
+ 'Email verification is disabled in local development. Sign in to continue.':'В локальной версии подтверждение почты отключено. Войдите, чтобы продолжить.',
+ 'If this address has an unverified account, a new verification email will be sent.':'Если для этого адреса есть неподтверждённый аккаунт, мы отправим новое письмо.',
+ 'Confirming your email…':'Подтверждаем адрес электронной почты…',
+ 'This verification link is invalid. Request a new one by registering or signing in.':'Ссылка для подтверждения недействительна. Зарегистрируйтесь или войдите, чтобы запросить новую.',
 };
 
 export function localizeMessage(message:string,language:Language){

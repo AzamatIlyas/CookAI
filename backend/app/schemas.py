@@ -51,6 +51,7 @@ class TrialStatusOut(BaseModel):
     requires_account: bool
 
 class CookingHelpRequest(BaseModel):
+    language: Literal["ru", "en"] = "en"
     step_number: int = Field(ge=1, le=30)
     question: str = Field(default="Explain this step simply.", max_length=500)
     available_ingredients: list[str] = Field(default_factory=list, max_length=30)
@@ -175,6 +176,7 @@ class AuthMessage(BaseModel):
 
 class AssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
+    language: Literal["ru", "en"] = "en"
     ingredients: list[str] = Field(default_factory=list, max_length=30)
     max_prep_time_minutes: int | None = Field(default=None, ge=1, le=240)
     category: str | None = Field(default=None, max_length=40)

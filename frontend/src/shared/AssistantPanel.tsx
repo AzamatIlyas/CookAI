@@ -14,11 +14,12 @@ export default function AssistantPanel({variant,ingredients,onTrialUsage,allerge
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const messagesContainer=useRef<HTMLDivElement>(null);
+ useEffect(()=>{setMessages(current=>current.length===1&&current[0].role==='assistant'&&!current[0].mode?[{...current[0],text:tr('Hi! Tell me what ingredients you have, how much time you have, or what you would like to cook.','Здравствуйте! Напишите, какие продукты у вас есть, сколько времени на готовку или что вы хотите приготовить.')}]:current)},[language]);
  useEffect(()=>{const container=messagesContainer.current;if(container)container.scrollTo({top:container.scrollHeight,behavior:'smooth'})},[messages,busy]);
  const send=async(question=text)=>{
   const q=question.trim();if(!q||busy)return;
   setMessages(m=>[...m,{role:'user',text:q}]);setText('');setBusy(true);setError('');
-  try{const result=await askAssistant({message:q,ingredients,...(maxTime?{max_prep_time_minutes:Number(maxTime)}:{}),...(category?{category}:{}),allergens_to_avoid:allergensToAvoid,dietary_preferences:dietaryPreferences});onTrialUsage?.(result.trial_remaining);setMessages(m=>[...m,{role:'assistant',text:result.reply,mode:result.mode,ids:result.recipe_ids}])}
+  try{const result=await askAssistant({message:q,language,ingredients,...(maxTime?{max_prep_time_minutes:Number(maxTime)}:{}),...(category?{category}:{}),allergens_to_avoid:allergensToAvoid,dietary_preferences:dietaryPreferences});onTrialUsage?.(result.trial_remaining);setMessages(m=>[...m,{role:'assistant',text:result.reply,mode:result.mode,ids:result.recipe_ids}])}
   catch(e){setError((e as Error).message)}finally{setBusy(false)}
  };
  return <section className="mt-7 rounded-3xl bg-[#eaf1e6] p-5 sm:p-6"><div className="flex items-center justify-between gap-2"><h2 className="text-xl font-bold">{tr('CookAI assistant','Помощник CookAI')}</h2><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-leaf">AI + {tr('recipes','рецепты')}</span></div>
