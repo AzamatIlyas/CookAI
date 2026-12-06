@@ -384,6 +384,11 @@ def health():
     return {"status": "ok", "assistant": "ai" if os.getenv("OPENAI_API_KEY") else "catalog"}
 
 
+@app.get("/")
+def root():
+    return {"status": "ok", "service": "CookAI API", "health": "/api/health"}
+
+
 @app.get("/api/trial/status", response_model=TrialStatusOut)
 def trial_status(request: Request, response: Response, db: Session = Depends(get_db),
                  user: User | None = Depends(get_optional_user)):
