@@ -29,10 +29,11 @@ from .ai import complete as ai_complete
 from .seed import CATEGORIES
 
 app = FastAPI(title="CookAI API", version="1.1.0")
-origins = [origin.strip() for origin in os.getenv(
-    "FRONTEND_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173,https://cook-ai-theta.vercel.app",
-).split(",") if origin.strip()]
+origins = ["http://localhost:5173", "http://127.0.0.1:5173", "https://cook-ai-theta.vercel.app"]
+for origin in os.getenv("FRONTEND_ORIGINS", "").split(","):
+    origin = origin.strip().rstrip("/")
+    if origin and origin not in origins:
+        origins.append(origin)
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Content-Type"])
 
