@@ -1,4 +1,5 @@
 import {createContext,useContext,useEffect,useMemo,useState,type ReactNode} from 'react';
+import {scaleQuantity} from './scaleQuantity';
 
 export type Language='ru'|'en';
 const storageKey='cookai-language';
@@ -53,17 +54,46 @@ const recipeNames:Record<string,string>={
  'tomato-cheese-pasta':'Паста с томатами и сыром',
 };
 
+const importedRecipeNames:Record<string,string>={
+ 'fasoliyyeh bi z-zayt':'Фасоль с оливковым маслом',
+ 'adana kebab':'Адана-кебаб',
+};
+
 const foodWords:Record<string,string>={
  chicken:'курица',rice:'рис',onion:'лук',garlic:'чеснок','chicken broth':'куриный бульон',salt:'соль',pepper:'чёрный перец','vegetable oil':'растительное масло',tomato:'помидор',tomatoes:'помидоры',water:'вода',carrot:'морковь','bell pepper':'сладкий перец','soy sauce':'соевый соус',egg:'яйцо',eggs:'яйца',cheese:'сыр',milk:'молоко',butter:'сливочное масло',potato:'картофель',potatoes:'картофель',pasta:'паста',flour:'мука',chickpeas:'нут',spinach:'шпинат',
+ 'green beans':'стручковая фасоль',cilantro:'кинза',coriander:'кинза','olive oil':'оливковое масло',beans:'фасоль',seafood:'морепродукты',vegan:'веганское',vegetarian:'вегетарианское',beef:'говядина',pork:'свинина',side:'гарнир',starter:'закуска',miscellaneous:'другое',
  stove:'плита',pot:'кастрюля','frying pan':'сковорода',oven:'духовка',microwave:'микроволновка','air fryer':'аэрогриль','medium heat':'средний огонь',
  breakfast:'Завтрак',lunch:'Обед',dinner:'Ужин',snack:'Перекус',
 };
 
-export function localizedRecipeName(id:string,name:string,language:Language){return language==='ru'?(recipeNames[id]??name):name;}
+export function localizedRecipeName(id:string,name:string,language:Language){return language==='ru'?(recipeNames[id]??importedRecipeNames[name.trim().toLowerCase()]??name):name;}
 export function localizedFoodWord(word:string,language:Language){
  if(language!=='ru')return word;
  const key=word.toLowerCase();
  return foodWords[key]??word;
+}
+
+export function localizedQuantity(quantity:string,language:Language){
+ if(!quantity)return quantity;
+ if(language==='en')return quantity.replace(/\b1 eggs?\b/gi,'1 egg').replace(/\b1 cloves?\b/gi,'1 clove').replace(/\b1 tomatoes\b/gi,'1 tomato').replace(/\b(\d+)\.(25|5|75)\b/g,(_,n:string,part:string)=>{const fraction=part==='25'?'¼':part==='5'?'½':'¾';return n==='0'?fraction:`${n} ${fraction}`});
+ let value=quantity.trim();
+ value=value.replace(/\b(\d+(?:\.\d+)?)\s*(?:ounces?|oz)\b/gi,(_,amount:string)=>`${Math.round(Number(amount)*28.35)} г`);
+ const fractionValues:Record<string,number>={'¼':0.25,'½':0.5,'¾':0.75,'⅓':1/3,'⅔':2/3};
+ value=value.replace(/(^|\s)(\d+(?:\.\d+)?|[¼½¾⅓⅔])\s*cups?\b/gi,(_,space:string,amount:string)=>`${space}${Math.round((fractionValues[amount]??Number(amount))*240)} мл`);
+ const replacements:[RegExp,string][]=[
+  [/not specified by source/gi,'не указано в источнике'],[/to taste/gi,'по вкусу'],[/a pinch of/gi,'щепотка'],[/\bpinch\b/gi,'щепотка'],[/\bdash\b/gi,'несколько капель'],[/\bcloves?\b/gi,'зубчик'],[/\bcups?\b/gi,'стакан'],[/\bounces?\b|\boz\b/gi,'унц.'],[/\btablespoons?\b|\btbsp\b/gi,'ст. л.'],[/\bteaspoons?\b|\btsp\b/gi,'ч. л.'],[/\bgrams?\b|\bg\b/gi,'г'],[/\bkilograms?\b|\bkg\b/gi,'кг'],[/\bmilliliters?\b|\bml\b/gi,'мл'],[/\bliters?\b|\bl\b/gi,'л'],[/\bdry\b/gi,'сухого'],[/\bcooked\b/gi,'готового'],[/\bgrated\b/gi,'тёртого'],
+ ];
+ for(const [pattern,replacement] of replacements)value=value.replace(pattern,replacement);
+ value=value.replace(/\b(\d+(?:\.\d+)?) eggs?\b/gi,(_,n:string)=>`${n} ${Number(n)===1?'яйцо':Number(n)>=2&&Number(n)<=4?'яйца':'яиц'}`);
+ value=value.replace(/\b(\d+(?:\.\d+)?) зубчик\b/gi,(_,n:string)=>`${n} ${Number(n)===1?'зубчик':Number(n)>=2&&Number(n)<=4?'зубчика':'зубчиков'}`);
+ value=value.replace(/\b(\d+(?:\.\d+)?) tomatoes\b/gi,(_,n:string)=>`${n} ${Number(n)===1?'помидор':Number(n)>=2&&Number(n)<=4?'помидора':'помидоров'}`).replace(/\b(\d+(?:\.\d+)?) small\b/gi,(_,n:string)=>`${Number(n)===0.5?'½':n} шт.`).replace(/\bmedium\b/gi,'среднего размера');
+ return value;
+}
+
+export function localizedServingPhrase(count:number,language:Language,forCooking=false){
+ if(language==='en')return `${count} ${count===1?'serving':'servings'}`;
+ if(forCooking)return `${count} ${count===1?'порцию':count<5?'порции':'порций'}`;
+ return `${count} ${count===1?'порция':count<5?'порции':'порций'}`;
 }
 
 const recipeSteps:Record<string,string[]>={
@@ -111,8 +141,8 @@ const recipeSteps:Record<string,string[]>={
  ],
  'tomato-egg-rice':[
   'Подготовьте 150 г готового риса, 2 яйца, 2 помидора, небольшую луковицу, соль, перец и 1 ст. л. растительного масла. Нарежьте помидоры и лук кубиками.',
-  'Положите рис, помидоры, лук, масло, соль и перец в небольшую форму для аэрогриля. Перемешайте и разровняйте.',
-  'Готовьте в аэрогриле при 180 °C 6 минут. В середине приготовления перемешайте, чтобы помидоры и лук размягчились.',
+  'Разогрейте масло на сковороде на среднем огне. Добавьте лук и готовьте около 3 минут до мягкости.',
+  'Добавьте помидоры, соль и перец. Готовьте около 4 минут, пока помидоры не станут мягкими и сочными.',
   'Сделайте в рисе два небольших углубления и разбейте в каждое по яйцу. Готовьте при 160 °C 5–7 минут, пока белки полностью не схватятся.',
   'Осторожно достаньте горячую форму, проверьте готовность яиц и подавайте.'
  ],
@@ -132,17 +162,17 @@ const recipeSteps:Record<string,string[]>={
  ],
  'garlic-fried-rice':[
   'Подготовьте 300 г готового риса, 2 яйца, 1 морковь, 2 зубчика чеснока, 2 ст. л. соевого соуса, 1 ст. л. растительного масла, соль и перец. Нарежьте морковь кубиками и измельчите чеснок.',
-  'Перемешайте рис, морковь, чеснок, соевый соус, масло, соль и перец в форме для аэрогриля.',
-  'Готовьте в аэрогриле при 180 °C 8 минут. Осторожно перемешайте через 4 минуты.',
-  'Взбейте яйца, влейте в рис и перемешайте. Готовьте ещё 4–6 минут, один раз перемешав, пока яйца полностью не приготовятся.',
-  'Проверьте, что рис хорошо прогрелся, а яйца схватились. Дайте постоять 1 минуту и подавайте.'
+  'Разогрейте масло в сковороде. Добавьте морковь и готовьте около 3 минут, затем добавьте чеснок и перемешивайте ещё 30 секунд.',
+  'Сдвиньте овощи к краю сковороды и приготовьте яйцо в свободной части до полной готовности.',
+  'Добавьте рис, соевый соус, соль и перец. Обжаривайте около 4 минут, пока рис не прогреется.',
+  'Попробуйте блюдо, при необходимости добавьте соль и перец. Подавайте сразу.'
  ],
  'cheese-potato-patties':[
   'Подготовьте 400 г картофеля, 60 г сыра, 1 яйцо, 60 г муки, соль, перец, 1 ст. л. растительного масла и 2 ст. л. воды. Вымойте картофель и натрите сыр.',
-  'Нарежьте картофель маленькими кубиками. Перемешайте с половиной масла и готовьте в аэрогриле при 190 °C 15–18 минут, один раз встряхнув корзину, пока картофель не станет очень мягким.',
-  'Разомните горячий картофель в миске. Добавьте сыр, яйцо, муку, соль, перец и воду. Перемешайте до однородности.',
-  'Сформируйте шесть небольших котлет, смажьте оставшимся маслом и выложите в аэрогриль одним слоем.',
-  'Готовьте при 190 °C 8–10 минут, перевернув в середине приготовления, до золотистой корочки. Дайте постоять 2 минуты.'
+  'Очистите картофель, нарежьте кубиками и отварите в подсоленной воде около 12 минут до мягкости. Слейте воду и разомните картофель.',
+  'Разомните картофель в миске. Добавьте сыр, яйцо, муку, соль, перец и воду, затем перемешайте до однородности.',
+  'Сформируйте небольшие котлеты. Разогрейте оставшееся масло в сковороде и обжаривайте котлеты по 3–4 минуты с каждой стороны до золотистой корочки.',
+  'Дайте котлетам постоять 2 минуты и подавайте горячими.'
  ],
  'tomato-cheese-pasta':[
   'Разогрейте духовку до 200 °C. Подготовьте 160 г пасты, 2 помидора, 60 г сыра, небольшую луковицу, 2 зубчика чеснока, 500 мл воды, соль, перец и 1 ст. л. растительного масла. Нарежьте помидоры и лук, измельчите чеснок и натрите сыр.',
@@ -153,8 +183,18 @@ const recipeSteps:Record<string,string[]>={
  ]
 };
 
-export function localizedRecipeStep(id:string,stepIndex:number,original:string,language:Language){
- return language==='ru'?(recipeSteps[id]?.[stepIndex]??original):original;
+export function localizedRecipeStep(id:string,stepIndex:number,original:string,language:Language,ingredients?:{name:string;quantity:string}[],baseServings=2,servings=baseServings){
+ let text=language==='ru'?(recipeSteps[id]?.[stepIndex]??original):original;
+ if(ingredients&&baseServings>0&&servings!==baseServings){
+  for(const ingredient of [...ingredients].sort((a,b)=>b.quantity.length-a.quantity.length)){
+   const scaled=scaleQuantity(ingredient.quantity,baseServings,servings);
+   if(scaled===ingredient.quantity)continue;
+   const quantities=language==='ru'?[ingredient.quantity,localizedQuantity(ingredient.quantity,language)]:[ingredient.quantity];
+   const translated=localizedQuantity(scaled,language);
+   for(const quantity of quantities)if(quantity)text=text.replaceAll(quantity,translated);
+  }
+ }
+ return text;
 }
 
 const russianMessages:Record<string,string>={
@@ -171,6 +211,7 @@ const russianMessages:Record<string,string>={
  'Email or password is incorrect.':'Неверный адрес электронной почты или пароль.',
  'Confirm your email address before signing in.':'Подтвердите адрес электронной почты, чтобы войти.',
  'Choose a valid recipe category.':'Выберите допустимую категорию рецепта.',
+ 'No matching ingredients were found in our recipe catalog.':'Не удалось найти эти продукты в каталоге рецептов.',
  'Recipe not found.':'Рецепт не найден.','That cooking step does not exist.':'Такого шага приготовления нет.',
  'Shopping list can contain at most 200 items.':'В списке покупок может быть не более 200 позиций.',
  'Add at least one ingredient first.':'Сначала добавьте хотя бы один ингредиент.',

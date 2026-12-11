@@ -1,8 +1,11 @@
 import re
 
 ALIASES = {
-    "курица": "chicken", "рис": "rice", "картофель": "potato", "помидор": "tomato",
-    "яйцо": "egg", "сыр": "cheese", "молоко": "milk", "лук": "onion", "чеснок": "garlic",
+    "курица": "chicken", "курицу": "chicken", "курицей": "chicken", "курицы": "chicken",
+    "рис": "rice", "картофель": "potato", "картошка": "potato", "картошку": "potato",
+    "помидор": "tomato", "помидоры": "tomato", "помидоров": "tomato",
+    "яйцо": "egg", "яйца": "egg", "яйцо́": "egg", "сыр": "cheese", "сыра": "cheese",
+    "молоко": "milk", "лук": "onion", "чеснок": "garlic", "фасоль": "green bean", "стручковая фасоль": "green bean",
     "chicken breast": "chicken", "chicken fillet": "chicken", "chicken breasts": "chicken",
     "chicken fillets": "chicken",
 }

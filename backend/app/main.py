@@ -25,6 +25,7 @@ from .auth import (
     hash_password, verify_password, new_secret, token_hash, send_verification_email,
 )
 from .matching import rank_recipes
+from .normalize import normalize_ingredient
 from .ai import complete as ai_complete
 from .seed import CATEGORIES
 
@@ -405,7 +406,8 @@ def trial_status(request: Request, response: Response, db: Session = Depends(get
 
 @app.get("/api/categories")
 def categories(db: Session = Depends(get_db)):
-    return db.scalars(select(Recipe.category).distinct().order_by(Recipe.category)).all()
+    values = db.scalars(select(Recipe.category).distinct()).all()
+    return sorted({value.strip().casefold() for value in values if value and value.strip()})
 
 
 @app.get("/api/ingredients", response_model=list[str])
@@ -430,7 +432,6 @@ async def recommendations(body: RecommendationRequest, request: Request, respons
         enforce_auth_rate_limit(db, "ai-search", user.id, 20, 60 * 60)
     else:
         trial = guest_trial_from_request(request, response, db)
-        trial_remaining = consume_trial(db, trial, "search")
         help_remaining = max(0, TRIAL_HELP_LIMIT - trial.help_count)
     recipes = db.scalars(recipe_query()).all()
     data = recipe_data(recipes)
@@ -438,6 +439,17 @@ async def recommendations(body: RecommendationRequest, request: Request, respons
                               body.category, body.max_calories, limit=30,
                               allergens_to_avoid=body.allergens_to_avoid,
                               dietary_preferences=body.dietary_preferences)
+    candidates = [item for item in candidates if item["match_percent"] > 0]
+    if not candidates:
+        known = {normalize_ingredient(ingredient.name) for recipe in recipes for ingredient in recipe.ingredients}
+        submitted = {normalize_ingredient(value) for value in body.ingredients if value.strip()}
+        if submitted.isdisjoint(known):
+            raise HTTPException(422, "No matching ingredients were found in our recipe catalog.")
+        return {"recipes": [], "ai_used": False,
+                "trial_remaining": max(0, TRIAL_SEARCH_LIMIT - trial.search_count) if trial else None,
+                "trial_help_remaining": help_remaining}
+    if trial:
+        trial_remaining = consume_trial(db, trial, "search")
     ranked, ai_used = await ai_rank_candidates(candidates, body.ingredients, body.equipment_available,
                                                 body.max_prep_time_minutes, body.category, body.max_calories,
                                                 body.allergens_to_avoid, body.dietary_preferences)
@@ -468,13 +480,16 @@ def browse_recipes(
             raise HTTPException(402, "Your free trial is used. Create an account to continue browsing recipes.")
     stmt = recipe_query()
     if category:
-        valid_categories = set(db.scalars(select(Recipe.category).distinct()).all())
-        if category not in valid_categories:
+        valid_categories = {value.casefold() for value in db.scalars(select(Recipe.category).distinct()).all()}
+        if category.casefold() not in valid_categories:
             raise HTTPException(422, "Choose a valid recipe category.")
-        stmt = stmt.where(Recipe.category == category)
+        stmt = stmt.where(func.lower(Recipe.category) == category.casefold())
     if q and q.strip():
         pattern = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Recipe.name.ilike(pattern), Recipe.category.ilike(pattern)))
+        normalized = normalize_ingredient(q)
+        patterns = {pattern, f"%{normalized}%"}
+        stmt = stmt.where(or_(Recipe.name.ilike(pattern), Recipe.category.ilike(pattern),
+                              *[Recipe.ingredients.any(Ingredient.name.ilike(value)) for value in patterns]))
     if max_prep_time_minutes is not None:
         stmt = stmt.where(Recipe.prep_time_minutes <= max_prep_time_minutes)
     if max_calories is not None:
@@ -536,12 +551,12 @@ async def cooking_help(recipe_id: str, body: CookingHelpRequest, request: Reques
         help_remaining = consume_trial(db, trial, "help")
     step = item.steps[body.step_number - 1]
     answer = await ai_complete([
-        {"role": "system", "content": f"You are CookAI's friendly beginner cooking guide. Answer questions about the selected recipe step or ingredient substitutions in simple language, always in {'Russian' if body.language == 'ru' else 'English'}, regardless of the question language. Use only the recipe, the listed ingredients, and the user's pantry items. For a substitution, suggest only a practical option that uses an item the user listed; label it as optional, mention likely taste or texture changes, and say when there is no good match. Never claim a swap is identical. Do not invent times, temperatures, or quantities. If food safety matters, give conservative advice."},
+        {"role": "system", "content": f"You are CookAI's friendly beginner cooking guide. Answer questions about the selected recipe step or ingredient substitutions in simple language, always in {'natural, idiomatic Russian with correct grammar and cases' if body.language == 'ru' else 'clear natural English'}, regardless of the question language. Use only the recipe, the listed ingredients, and the user's pantry items. For a substitution, suggest only a practical option that uses an item the user listed; label it as optional, mention likely taste or texture changes, and say when there is no good match. Never claim a swap is identical. Do not invent times, temperatures, or quantities. If food safety matters, give conservative advice. Keep the answer complete and concise. Use short paragraphs or bullets; do not use Markdown tables or raw Markdown markers."},
         {"role": "user", "content": json.dumps({"recipe": item.name, "step_number": body.step_number,
              "source_step": step.text,
              "ingredients": [{"name": ingredient.name, "quantity": ingredient.quantity} for ingredient in item.ingredients],
              "user_has": body.available_ingredients, "question": body.question}, ensure_ascii=False)},
-    ], max_tokens=300)
+    ], max_tokens=600)
     ai_used = bool(answer)
     if not answer:
         russian = body.language == "ru"

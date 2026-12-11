@@ -15,9 +15,9 @@ RECIPES = [
 
 EQUIPMENT_BY_RECIPE = {
     "chicken-rice": ["stove", "pot"], "tomato-chicken-rice": ["stove", "pot"], "chicken-veg-stir-fry": ["stove", "frying pan"],
-    "cheesy-scramble": ["microwave"], "potato-egg-hash": ["microwave"], "garlic-cheese-pasta": ["microwave"],
-    "potato-cheese-bake": ["oven"], "chicken-pasta": ["oven"], "tomato-cheese-pasta": ["oven"],
-    "tomato-egg-rice": ["air fryer"], "garlic-fried-rice": ["air fryer"], "cheese-potato-patties": ["air fryer"],
+    "cheesy-scramble": ["stove", "frying pan"], "potato-egg-hash": ["stove", "frying pan"], "garlic-cheese-pasta": ["stove", "pot"],
+    "potato-cheese-bake": ["oven"], "chicken-pasta": ["stove", "frying pan"], "tomato-cheese-pasta": ["stove", "pot", "frying pan"],
+    "tomato-egg-rice": ["stove", "frying pan"], "garlic-fried-rice": ["stove", "frying pan"], "cheese-potato-patties": ["stove", "pot", "frying pan"],
 }
 
 CATEGORY_BY_RECIPE = {
@@ -98,25 +98,25 @@ SPECIAL_STEPS = {
         "Scatter cheese over the tomato pasta and bake uncovered for 5 minutes to melt. Rest briefly and serve.",
     ],
     "tomato-egg-rice": [
-        "Set out 150 g cooked rice, 2 eggs, 2 tomatoes, 1 small onion, ¼ tsp salt, a pinch of pepper, and 1 tbsp vegetable oil. Dice the tomatoes and onion.",
-        "Put cooked rice, tomatoes, onion, oil, salt, and pepper in a small air-fryer-safe dish. Stir and spread evenly.",
-        "Air-fry at 180°C for 6 minutes, stirring once halfway through, until the tomato and onion soften.",
-        "Make two small spaces in the rice and crack an egg into each. Air-fry at 160°C for 5–7 minutes until the egg whites are fully set.",
-        "Carefully remove the hot dish, check both eggs are cooked, and serve the tomato egg rice bowl.",
+        "Cook the rice according to its package directions. Dice the tomatoes and onion.",
+        "Heat vegetable oil in a pan over medium heat. Add onion and cook until soft, about 3 minutes.",
+        "Add tomato, salt, and pepper. Cook until juicy, about 4 minutes.",
+        "Push tomato to one side. Scramble the egg in the empty side until just set, then mix gently.",
+        "Serve the tomato and egg over warm rice.",
     ],
     "garlic-fried-rice": [
         "Set out 300 g cooked rice, 2 eggs, 1 carrot, 2 garlic cloves, 2 tbsp soy sauce, 1 tbsp vegetable oil, ¼ tsp salt, and a pinch of pepper. Dice the carrot and mince the garlic.",
-        "Stir rice, carrot, garlic, soy sauce, oil, salt, and pepper together in an air-fryer-safe dish.",
-        "Air-fry at 180°C for 8 minutes, stirring carefully after 4 minutes.",
-        "Beat the eggs, pour them over the rice, and stir. Air-fry for another 4–6 minutes, stirring once, until the egg is fully cooked.",
-        "Check the rice is hot throughout and the egg is set. Rest for 1 minute, then serve the garlic egg fried rice.",
+        "Heat vegetable oil in a pan. Add carrot and cook for 3 minutes until beginning to soften. Add garlic and stir for 30 seconds.",
+        "Move the vegetables to the side and scramble the egg in the pan until fully cooked.",
+        "Add rice, soy sauce, salt, and pepper. Stir-fry for 4 minutes until hot throughout.",
+        "Taste and adjust the seasoning. Serve the garlic egg fried rice immediately.",
     ],
     "cheese-potato-patties": [
         "Set out 400 g potato, 60 g cheese, 1 egg, 60 g flour, ¼ tsp salt, a pinch of pepper, 1 tbsp vegetable oil, and 2 tbsp water. Scrub the potato and grate the cheese.",
-        "Cut potato into small cubes. Toss with half the oil and air-fry at 190°C for 15–18 minutes, shaking the basket once, until very soft.",
-        "Mash the hot potato in a bowl. Mix in cheese, egg, flour, salt, pepper, and water until the mixture holds together.",
-        "Shape into six small patties, brush with the remaining oil, and place in the air fryer in one layer.",
-        "Air-fry at 190°C for 8–10 minutes, turning halfway, until golden and hot inside. Rest for 2 minutes before serving.",
+        "Boil potato in salted water until soft, about 12 minutes. Drain and mash until smooth.",
+        "Mix potato with grated cheese, egg, flour, salt, pepper, and water until combined. Shape into small flat patties with clean hands.",
+        "Warm the remaining vegetable oil in a pan over medium heat. Cook patties for 3 to 4 minutes per side until golden.",
+        "Rest the cheese potato patties on a plate for 2 minutes and serve warm.",
     ],
 }
 

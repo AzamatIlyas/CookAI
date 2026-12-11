@@ -26,7 +26,7 @@ def rank_recipes(
         prep_time = recipe.get("prep_time_minutes")
         if max_prep_time_minutes is not None and (prep_time is None or prep_time > max_prep_time_minutes):
             continue
-        if category and recipe.get("category") != category:
+        if category and str(recipe.get("category") or "").casefold() != category.casefold():
             continue
         if max_calories is not None and (recipe.get("calories_per_serving") is None or recipe["calories_per_serving"] > max_calories):
             continue

@@ -7,5 +7,5 @@
   <path d="M520 291c33-36 77-36 110 0s77 36 110 0" stroke="#F8E8AE" stroke-width="17" stroke-linecap="round"/>
   <circle cx="526" cy="344" r="17" fill="#E58A62"/><circle cx="604" cy="365" r="17" fill="#E58A62"/><circle cx="682" cy="338" r="17" fill="#E58A62"/>
   <path d="M577 263c7-32 29-51 61-57-3 34-21 54-61 57Zm38-9c16-30 43-40 73-34-14 30-37 42-73 34Z" fill="#A9C78D"/>
-  <text x="600" y="548" fill="#214637" font-family="Arial,sans-serif" font-size="30" font-weight="700" text-anchor="middle">Recipe image unavailable</text>
+
 </svg>

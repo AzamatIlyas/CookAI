@@ -49,7 +49,7 @@ export default function Discover({variant,favoritesOnly=false,canSaveFavorites=f
  return <section className="pt-4">
    <Link to={base} className="inline-flex min-h-11 items-center text-sm font-semibold text-leaf">{tr('← Home','← На главную')}</Link>
    <h1 className="mt-3 text-3xl font-bold">{favoritesOnly?tr('Your favorites','Избранное'):tr('Recipe discovery','Каталог рецептов')}</h1>
-   <p className="mt-2 text-slate-600">{tr('Find ideas by meal, cooking time, calories or recipe name.','Находите идеи по приёму пищи, времени приготовления, калорийности или названию.')}</p>
+   <p className="mt-2 text-slate-600">{favoritesOnly?tr("Recipes you've saved are ready to cook here.",'Здесь собраны рецепты, которые вы сохранили.'):tr('Find ideas by meal, cooking time, calories or recipe name.','Находите идеи по приёму пищи, времени приготовления, калорийности или названию.')}</p>
   {!favoritesOnly&&<FoodPreferences allergensToAvoid={allergensToAvoid} dietaryPreferences={dietaryPreferences} onAllergensChange={setAllergensToAvoid} onDietaryChange={setDietaryPreferences}/>}
   {!favoritesOnly&&<div className="mt-5 grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
     <input aria-label={tr('Search recipes','Поиск рецептов')} className={`${inputClass} sm:col-span-2`} value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr('Search a dish or category…','Найти блюдо или категорию…')}/>

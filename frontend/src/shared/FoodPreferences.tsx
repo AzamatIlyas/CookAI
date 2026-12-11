@@ -27,7 +27,7 @@ function PreferenceChoices({title,options,selected,onChange}:{title:string;optio
   <legend className="text-sm font-semibold">{title}</legend>
   <div className="mt-2 grid gap-2 sm:grid-cols-2">
    {options.map(option=><label key={option.value} className="flex min-h-10 items-center gap-2 rounded-lg bg-cream px-3 text-sm">
-    <input type="checkbox" checked={selected.includes(option.value)} onChange={()=>toggle(option.value)} className="h-4 w-4 accent-leaf"/>
+    <input type="checkbox" aria-label={option.label} checked={selected.includes(option.value)} onChange={()=>toggle(option.value)} className="h-4 w-4 accent-leaf"/>
     {option.label}
    </label>)}
   </div>
