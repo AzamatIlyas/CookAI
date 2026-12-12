@@ -3,7 +3,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = "0013_recipe_quantities_category_case"
+revision = "0013_quantities_categories"
 down_revision = "0012_recipe_step_equipment"
 branch_labels = None
 depends_on = None
