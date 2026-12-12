@@ -1,11 +1,12 @@
 import type {ReactNode} from 'react';
 
 function inline(text:string):ReactNode[]{
- const parts=text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
+ // AI responses sometimes contain unmatched Markdown asterisks. Strip the
+ // emphasis markers while keeping their text so they can never leak to UI.
+ const clean=text.replace(/\*\*(.*?)\*\*/g,'$1').replace(/\*(.*?)\*/g,'$1').replace(/\*/g,'');
+ const parts=clean.split(/(`[^`]+`)/g);
  return parts.filter(Boolean).map((part,index)=>{
-  if(part.startsWith('**')&&part.endsWith('**'))return <strong key={index}>{part.slice(2,-2)}</strong>;
   if(part.startsWith('`')&&part.endsWith('`'))return <code key={index} className="rounded bg-black/5 px-1">{part.slice(1,-1)}</code>;
-  if(part.startsWith('*')&&part.endsWith('*'))return <em key={index}>{part.slice(1,-1)}</em>;
   return part;
  });
 }
