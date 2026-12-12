@@ -29,8 +29,10 @@ from .matching import rank_recipes
 from .normalize import normalize_ingredient, closest_known_ingredient
 from .ai import complete as ai_complete
 from .seed import CATEGORIES
+from .audience import router as audience_router
 
 app = FastAPI(title="CookAI API", version="1.1.0")
+app.include_router(audience_router)
 origins = ["http://localhost:5173", "http://127.0.0.1:5173", "https://cook-ai-theta.vercel.app"]
 for origin in os.getenv("FRONTEND_ORIGINS", "").split(","):
     origin = origin.strip().rstrip("/")

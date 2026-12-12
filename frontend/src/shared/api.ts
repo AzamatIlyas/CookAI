@@ -1,9 +1,12 @@
+import {activity} from './Audience';
 import type {Recipe,RecipeCard,Variant} from './types';
 
 const BASE=import.meta.env.PROD?'/api':(import.meta.env.VITE_API_BASE??'http://localhost:8000/api');
 async function request<T>(url:string,init?:RequestInit):Promise<T>{
  const r=await fetch(`${BASE}${url}`,{credentials:'include',...init,headers:{'Content-Type':'application/json',...init?.headers}});
  if(!r.ok){const d=await r.json().catch(()=>({detail:'Something went wrong.'}));throw new Error(d.detail??'Something went wrong.')}
+ if(url==='/recommendations') activity('search')
+ if(url==='/assistant'||url.endsWith('/cooking-help')) activity('ai')
  return r.json()
 }
 export type AuthUser={id:string;email:string};
