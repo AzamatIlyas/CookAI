@@ -43,6 +43,7 @@ class RecommendationSearchOut(BaseModel):
     ai_used: bool
     trial_remaining: int | None = None
     trial_help_remaining: int | None = None
+    corrected_ingredients: list[dict[str, str]] = Field(default_factory=list)
 
 class TrialStatusOut(BaseModel):
     trial_limit: int

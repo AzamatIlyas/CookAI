@@ -26,7 +26,7 @@ from .auth import (
     hash_password, verify_password, new_secret, token_hash, send_verification_email,
 )
 from .matching import rank_recipes
-from .normalize import normalize_ingredient
+from .normalize import normalize_ingredient, closest_known_ingredient
 from .ai import complete as ai_complete
 from .seed import CATEGORIES
 
@@ -425,12 +425,18 @@ def categories(db: Session = Depends(get_db)):
 def ingredient_suggestions(q: str = Query(default="", max_length=80),
                            limit: int = Query(default=8, ge=1, le=20),
                            db: Session = Depends(get_db)):
-    query = select(Ingredient.name).distinct()
     term = q.strip()
     if len(term) < 2:
         return []
-    query = query.where(Ingredient.name.ilike(f"%{term}%"))
-    return db.scalars(query.order_by(Ingredient.name).limit(limit)).all()
+    names = db.scalars(select(Ingredient.name).distinct().order_by(Ingredient.name)).all()
+    needle = term.casefold()
+    matching = [name for name in names if needle in name.casefold()]
+    if len(matching) < limit:
+        matching_norms = {normalize_ingredient(name) for name in matching}
+        fuzzy = closest_known_ingredient(term, set(names))
+        if fuzzy and fuzzy not in matching_norms:
+            matching.extend(name for name in names if normalize_ingredient(name) == fuzzy)
+    return matching[:limit]
 
 
 @app.post("/api/recommendations", response_model=RecommendationSearchOut)
@@ -446,27 +452,40 @@ async def recommendations(body: RecommendationRequest, request: Request, respons
         help_remaining = max(0, TRIAL_HELP_LIMIT - trial.help_count)
     recipes = db.scalars(recipe_query()).all()
     data = recipe_data(recipes)
-    candidates = rank_recipes(data, body.ingredients, body.equipment_available, body.max_prep_time_minutes,
+    known_names = {ingredient.name for recipe in recipes for ingredient in recipe.ingredients}
+    known_normalized = {normalize_ingredient(name) for name in known_names}
+    search_ingredients = []
+    corrections = []
+    for ingredient in body.ingredients:
+        normalized = normalize_ingredient(ingredient)
+        corrected = closest_known_ingredient(ingredient, known_names) if normalized not in known_normalized else None
+        if corrected:
+            matching_name = next((name for name in sorted(known_names) if normalize_ingredient(name) == corrected), corrected)
+            corrections.append({"entered": ingredient, "matched": matching_name})
+            search_ingredients.append(matching_name)
+        else:
+            search_ingredients.append(ingredient)
+    candidates = rank_recipes(data, search_ingredients, body.equipment_available, body.max_prep_time_minutes,
                               body.category, body.max_calories, limit=30,
                               allergens_to_avoid=body.allergens_to_avoid,
                               dietary_preferences=body.dietary_preferences)
     candidates = [item for item in candidates if item["match_percent"] > 0]
     if not candidates:
-        known = {normalize_ingredient(ingredient.name) for recipe in recipes for ingredient in recipe.ingredients}
-        submitted = {normalize_ingredient(value) for value in body.ingredients if value.strip()}
+        known = known_normalized
+        submitted = {normalize_ingredient(value) for value in search_ingredients if value.strip()}
         if submitted.isdisjoint(known):
             raise HTTPException(422, "No matching ingredients were found in our recipe catalog.")
         return {"recipes": [], "ai_used": False,
                 "trial_remaining": max(0, TRIAL_SEARCH_LIMIT - trial.search_count) if trial else None,
-                "trial_help_remaining": help_remaining}
+                "trial_help_remaining": help_remaining, "corrected_ingredients": corrections}
     if trial:
         trial_remaining = consume_trial(db, trial, "search")
-    ranked, ai_used = await ai_rank_candidates(candidates, body.ingredients, body.equipment_available,
+    ranked, ai_used = await ai_rank_candidates(candidates, search_ingredients, body.equipment_available,
                                                 body.max_prep_time_minutes, body.category, body.max_calories,
                                                 body.allergens_to_avoid, body.dietary_preferences)
     remember_trial_recipes(db, trial, [item["id"] for item in ranked])
     return {"recipes": ranked, "ai_used": ai_used, "trial_remaining": trial_remaining,
-            "trial_help_remaining": help_remaining}
+            "trial_help_remaining": help_remaining, "corrected_ingredients": corrections}
 
 
 @app.get("/api/recipes", response_model=list[Recommendation])

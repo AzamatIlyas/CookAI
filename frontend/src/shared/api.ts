@@ -13,7 +13,7 @@ export const verifyEmail=(token:string)=>request<AuthUser>('/auth/verify-email',
 export const resendVerification=(email:string)=>request<{message:string}>('/auth/resend-verification',{method:'POST',body:JSON.stringify({email})});
 export const getCurrentUser=()=>request<AuthUser>('/auth/me');
 export const logoutAccount=()=>request<{message:string}>('/auth/logout',{method:'POST'});
-export type RecipeSearchResult={recipes:RecipeCard[];ai_used:boolean;trial_remaining:number|null;trial_help_remaining:number|null};
+export type RecipeSearchResult={recipes:RecipeCard[];ai_used:boolean;trial_remaining:number|null;trial_help_remaining:number|null;corrected_ingredients:{entered:string;matched:string}[]};
 export type TrialStatus={trial_limit:number;searches_remaining:number|null;ai_help_remaining:number|null;requires_account:boolean};
 export const getTrialStatus=()=>request<TrialStatus>('/trial/status');
 export const getRecommendations=(ingredients:string[],filters?:{equipment_available?:string[];max_prep_time_minutes?:number;category?:string;max_calories?:number;allergens_to_avoid?:string[];dietary_preferences?:string[]})=>request<RecipeSearchResult>('/recommendations',{method:'POST',body:JSON.stringify({ingredients,...filters})});
