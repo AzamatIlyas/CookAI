@@ -1,6 +1,7 @@
 import os
 import hashlib
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
@@ -52,6 +53,12 @@ TRIAL_COOKIE = "cookai_trial"
 TRIAL_DAYS = 30
 TRIAL_SEARCH_LIMIT = 3
 TRIAL_HELP_LIMIT = 3
+
+
+def clean_ai_answer(text: str) -> str:
+    """Remove Markdown asterisk markers before AI text reaches clients."""
+    text = re.sub(r"(?m)^\s*\*\s+", "• ", text)
+    return text.replace("*", "")
 
 
 def enforce_auth_rate_limit(db: Session, action: str, email: str, limit: int, seconds: int):
@@ -557,6 +564,8 @@ async def cooking_help(recipe_id: str, body: CookingHelpRequest, request: Reques
              "ingredients": [{"name": ingredient.name, "quantity": ingredient.quantity} for ingredient in item.ingredients],
              "user_has": body.available_ingredients, "question": body.question}, ensure_ascii=False)},
     ], max_tokens=600)
+    if answer:
+        answer = clean_ai_answer(answer)
     ai_used = bool(answer)
     if not answer:
         russian = body.language == "ru"
@@ -744,7 +753,7 @@ async def assistant(body: AssistantRequest, request: Request, response: Response
     ]
     reply = await ai_complete(messages, max_tokens=500)
     if reply:
-        result = AssistantResponse(reply=reply[:3000], mode="ai", recipe_ids=[r["id"] for r in ranked[:3]],
+        result = AssistantResponse(reply=clean_ai_answer(reply)[:3000], mode="ai", recipe_ids=[r["id"] for r in ranked[:3]],
                                    trial_remaining=trial_remaining)
         remember_trial_recipes(db, trial, result.recipe_ids)
         return result
