@@ -62,6 +62,7 @@ const importedRecipeNames:Record<string,string>={
 const foodWords:Record<string,string>={
  chicken:'курица',rice:'рис',onion:'лук',garlic:'чеснок','chicken broth':'куриный бульон',salt:'соль',pepper:'чёрный перец','vegetable oil':'растительное масло',tomato:'помидор',tomatoes:'помидоры',water:'вода',carrot:'морковь','bell pepper':'сладкий перец','soy sauce':'соевый соус',egg:'яйцо',eggs:'яйца',cheese:'сыр',milk:'молоко',butter:'сливочное масло',potato:'картофель',potatoes:'картофель',pasta:'паста',flour:'мука',chickpeas:'нут',spinach:'шпинат',
  'green beans':'стручковая фасоль',cilantro:'кинза',coriander:'кинза','olive oil':'оливковое масло',beans:'фасоль',seafood:'морепродукты',vegan:'веганское',vegetarian:'вегетарианское',beef:'говядина',pork:'свинина',side:'гарнир',starter:'закуска',miscellaneous:'другое',
+ 'green bean':'стручковая фасоль','black beans':'чёрная фасоль','kidney beans':'красная фасоль','white beans':'белая фасоль','spring onion':'зелёный лук','spring onions':'зелёный лук','red onion':'красный лук','yellow onion':'репчатый лук','bell peppers':'сладкий перец','red pepper':'красный перец','chilli':'перец чили','chili':'перец чили','lemon juice':'лимонный сок','lime juice':'сок лайма','coconut milk':'кокосовое молоко','cream cheese':'сливочный сыр','parmesan':'пармезан','cumin':'зира','paprika':'паприка','coriander seeds':'семена кориандра','parsley':'петрушка','basil':'базилик','thyme':'тимьян','oregano':'орегано','mushroom':'гриб','mushrooms':'грибы','spinach':'шпинат','courgette':'кабачок','zucchini':'кабачок','aubergine':'баклажан','eggplant':'баклажан','sweet potato':'батат','prawns':'креветки','shrimp':'креветка','salmon':'лосось','tuna':'тунец','chicken breast':'куриная грудка','beef mince':'говяжий фарш','minced beef':'говяжий фарш','rice vinegar':'рисовый уксус','soybean oil':'соевое масло',
  stove:'плита',pot:'кастрюля','frying pan':'сковорода',oven:'духовка',microwave:'микроволновка','air fryer':'аэрогриль','medium heat':'средний огонь',
  breakfast:'Завтрак',lunch:'Обед',dinner:'Ужин',snack:'Перекус',
 };
@@ -77,16 +78,17 @@ export function localizedQuantity(quantity:string,language:Language){
  if(!quantity)return quantity;
  if(language==='en')return quantity.replace(/\b1 eggs?\b/gi,'1 egg').replace(/\b1 cloves?\b/gi,'1 clove').replace(/\b1 tomatoes\b/gi,'1 tomato').replace(/\b(\d+)\.(25|5|75)\b/g,(_,n:string,part:string)=>{const fraction=part==='25'?'¼':part==='5'?'½':'¾';return n==='0'?fraction:`${n} ${fraction}`});
  let value=quantity.trim();
+ value=value.replace(/\b0\.25\b/g,'¼').replace(/\b0\.5\b/g,'½').replace(/\b0\.75\b/g,'¾');
  value=value.replace(/\b(\d+(?:\.\d+)?)\s*(?:ounces?|oz)\b/gi,(_,amount:string)=>`${Math.round(Number(amount)*28.35)} г`);
  const fractionValues:Record<string,number>={'¼':0.25,'½':0.5,'¾':0.75,'⅓':1/3,'⅔':2/3};
  value=value.replace(/(^|\s)(\d+(?:\.\d+)?|[¼½¾⅓⅔])\s*cups?\b/gi,(_,space:string,amount:string)=>`${space}${Math.round((fractionValues[amount]??Number(amount))*240)} мл`);
  const replacements:[RegExp,string][]=[
-  [/not specified by source/gi,'не указано в источнике'],[/to taste/gi,'по вкусу'],[/a pinch of/gi,'щепотка'],[/\bpinch\b/gi,'щепотка'],[/\bdash\b/gi,'несколько капель'],[/\bcloves?\b/gi,'зубчик'],[/\bcups?\b/gi,'стакан'],[/\bounces?\b|\boz\b/gi,'унц.'],[/\btablespoons?\b|\btbsp\b/gi,'ст. л.'],[/\bteaspoons?\b|\btsp\b/gi,'ч. л.'],[/\bgrams?\b|\bg\b/gi,'г'],[/\bkilograms?\b|\bkg\b/gi,'кг'],[/\bmilliliters?\b|\bml\b/gi,'мл'],[/\bliters?\b|\bl\b/gi,'л'],[/\bdry\b/gi,'сухого'],[/\bcooked\b/gi,'готового'],[/\bgrated\b/gi,'тёртого'],
+  [/not specified by source/gi,'не указано в источнике'],[/\ba pinch of\s+/gi,'щепотка '],[/\ba pinch\b/gi,'щепотка'],[/\bpinch\b/gi,'щепотка'],[/\ba dash of\s+/gi,'немного '],[/\ba dash\b/gi,'немного'],[/\bdash\b/gi,'немного'],[/\bto taste\b/gi,'по вкусу'],[/\ba clove of\s+/gi,'зубчик '],[/\bone clove\b/gi,'1 зубчик'],[/\bcloves?\b/gi,'зубчик'],[/\bcups?\b/gi,'стакан'],[/\bounces?\b|\boz\b/gi,'унц.'],[/\btablespoons?\b|\btbsp\b/gi,'ст. л.'],[/\bteaspoons?\b|\btsp\b/gi,'ч. л.'],[/\bgrams?\b|\bg\b/gi,'г'],[/\bkilograms?\b|\bkg\b/gi,'кг'],[/\bmilliliters?\b|\bml\b/gi,'мл'],[/\bliters?\b|\bl\b/gi,'л'],[/\bdry\b/gi,'сухого'],[/\bcooked\b/gi,'готового'],[/\bgrated\b/gi,'тёртого'],
  ];
  for(const [pattern,replacement] of replacements)value=value.replace(pattern,replacement);
  value=value.replace(/\b(\d+(?:\.\d+)?) eggs?\b/gi,(_,n:string)=>`${n} ${Number(n)===1?'яйцо':Number(n)>=2&&Number(n)<=4?'яйца':'яиц'}`);
  value=value.replace(/\b(\d+(?:\.\d+)?) зубчик\b/gi,(_,n:string)=>`${n} ${Number(n)===1?'зубчик':Number(n)>=2&&Number(n)<=4?'зубчика':'зубчиков'}`);
- value=value.replace(/\b(\d+(?:\.\d+)?) tomatoes\b/gi,(_,n:string)=>`${n} ${Number(n)===1?'помидор':Number(n)>=2&&Number(n)<=4?'помидора':'помидоров'}`).replace(/\b(\d+(?:\.\d+)?) small\b/gi,(_,n:string)=>`${Number(n)===0.5?'½':n} шт.`).replace(/\bmedium\b/gi,'среднего размера');
+ value=value.replace(/\b(\d+(?:\.\d+)?) tomatoes\b/gi,(_,n:string)=>`${n} ${Number(n)===1?'помидор':Number(n)>=2&&Number(n)<=4?'помидора':'помидоров'}`).replace(/\b(\d+(?:\.\d+)?|[¼½¾⅓⅔])\s+small\b/gi,(_,n:string)=>`${n} шт.`).replace(/\bmedium\b/gi,'среднего размера');
  return value;
 }
 

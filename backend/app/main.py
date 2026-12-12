@@ -124,8 +124,12 @@ def guest_trial_from_request(request: Request, response: Response, db: Session) 
     raw_token = request.cookies.get(TRIAL_COOKIE)
     trial = db.get(GuestTrial, token_hash(raw_token)) if raw_token else None
     now = datetime.now(timezone.utc)
-    if trial and trial.expires_at > now:
-        return trial
+    if trial:
+        expires_at = trial.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at > now:
+            return trial
     raw_token = new_secret()
     trial = GuestTrial(token_hash=token_hash(raw_token), search_count=0, help_count=0,
                        created_at=now, expires_at=now + timedelta(days=TRIAL_DAYS))
@@ -490,7 +494,7 @@ def browse_recipes(
         valid_categories = {value.casefold() for value in db.scalars(select(Recipe.category).distinct()).all()}
         if category.casefold() not in valid_categories:
             raise HTTPException(422, "Choose a valid recipe category.")
-        stmt = stmt.where(func.lower(Recipe.category) == category.casefold())
+        stmt = stmt.where(func.lower(func.trim(Recipe.category)) == category.strip().casefold())
     if q and q.strip():
         pattern = f"%{q.strip()}%"
         normalized = normalize_ingredient(q)
@@ -558,7 +562,7 @@ async def cooking_help(recipe_id: str, body: CookingHelpRequest, request: Reques
         help_remaining = consume_trial(db, trial, "help")
     step = item.steps[body.step_number - 1]
     answer = await ai_complete([
-        {"role": "system", "content": f"You are CookAI's friendly beginner cooking guide. Answer questions about the selected recipe step or ingredient substitutions in simple language, always in {'natural, idiomatic Russian with correct grammar and cases' if body.language == 'ru' else 'clear natural English'}, regardless of the question language. Use only the recipe, the listed ingredients, and the user's pantry items. For a substitution, suggest only a practical option that uses an item the user listed; label it as optional, mention likely taste or texture changes, and say when there is no good match. Never claim a swap is identical. Do not invent times, temperatures, or quantities. If food safety matters, give conservative advice. Keep the answer complete and concise. Use short paragraphs or bullets; do not use Markdown tables or raw Markdown markers."},
+        {"role": "system", "content": f"You are CookAI's friendly beginner cooking guide. Answer questions about the selected recipe step or ingredient substitutions in simple language, always in {'natural, idiomatic Russian with correct grammar, cases, and agreement; proofread before replying' if body.language == 'ru' else 'clear natural English with correct grammar; proofread before replying'}, regardless of the question language. Use only the recipe, the listed ingredients, and the user's pantry items. For a substitution, suggest only a practical option that uses an item the user listed; label it as optional, mention likely taste or texture changes, and say when there is no good match. Never claim a swap is identical. Do not invent times, temperatures, or quantities. If food safety matters, give conservative advice. Keep the answer complete and concise. Use short paragraphs or bullets; do not use Markdown tables or raw Markdown markers."},
         {"role": "user", "content": json.dumps({"recipe": item.name, "step_number": body.step_number,
              "source_step": step.text,
              "ingredients": [{"name": ingredient.name, "quantity": ingredient.quantity} for ingredient in item.ingredients],
@@ -748,7 +752,7 @@ async def assistant(body: AssistantRequest, request: Request, response: Response
                 "ingredients": [i["name"] for i in r["ingredients"] if not i["is_staple"]],
                 "equipment": r["equipment_required"]} for r in ranked[:12]]
     messages = [
-        {"role": "system", "content": f"You are CookAI, a warm cooking assistant. Reply in {'Russian' if body.language == 'ru' else 'English'}, regardless of the language used in the question. Use only the supplied recipe catalog for recipe facts. Never invent nutrition facts, preparation times, quantities, or equipment. Calories are approximate when supplied; if a field is null, say that the source did not provide it. Give beginner-friendly practical answers and note food-safety concerns. If the catalog has no suitable option, say so."},
+        {"role": "system", "content": f"You are CookAI, a warm cooking assistant. Reply in {'natural, idiomatic Russian with correct grammar and cases; proofread before replying' if body.language == 'ru' else 'clear natural English with correct grammar; proofread before replying'}, regardless of the language used in the question. Use only the supplied recipe catalog for recipe facts. Use natural localized dish names instead of literal translations or awkward transliterations. Never invent nutrition facts, preparation times, quantities, or equipment. Calories are approximate when supplied; if a field is null, say that the source did not provide it. Give beginner-friendly practical answers and note food-safety concerns. If the catalog has no suitable option, say so."},
         {"role": "user", "content": f"Recipe catalog: {catalog}\nAvailable ingredients: {body.ingredients}\nTime limit: {body.max_prep_time_minutes}\nCategory: {body.category}\nAvoid allergens: {body.allergens_to_avoid}\nDietary preferences: {body.dietary_preferences}\nQuestion: {body.message}"},
     ]
     reply = await ai_complete(messages, max_tokens=500)

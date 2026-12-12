@@ -112,7 +112,7 @@ def import_to_database(meals, target):
             recipe = Recipe(
                 id=recipe_id,
                 name=meal["strMeal"].strip()[:160],
-                category=meal["strCategory"].strip()[:40],
+                category=meal["strCategory"].strip().casefold()[:40],
                 cuisine=(meal.get("strArea") or "").strip()[:80] or None,
                 source_name=SOURCE_NAME,
                 source_url=f"https://www.themealdb.com/meal/{meal['idMeal']}",

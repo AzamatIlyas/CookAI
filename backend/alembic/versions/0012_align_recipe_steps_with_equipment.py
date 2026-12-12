@@ -11,7 +11,7 @@ depends_on = None
 
 STEPS = {
     "tomato-egg-rice": [
-        "Cook the rice according to its package directions. Dice the tomatoes and onion.",
+        "For two servings, set out 150 g cooked rice, 2 eggs, 2 tomatoes, 1 small onion, ¼ tsp salt, a pinch of pepper, and 1 tbsp vegetable oil. Dice the tomatoes and onion.",
         "Heat vegetable oil in a pan over medium heat. Add onion and cook until soft, about 3 minutes.",
         "Add tomato, salt, and pepper. Cook until juicy, about 4 minutes.",
         "Push tomato to one side. Scramble the egg in the empty side until just set, then mix gently.",

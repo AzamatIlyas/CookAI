@@ -3,7 +3,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker, selectinload
 from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
-from app.main import app
+from app.main import app, clean_ai_answer
 from app.db import get_db
 from app.models import Base, Recipe, Feedback, RecipeEquipment, Ingredient, Step
 from app.seed import RECIPES
@@ -20,6 +20,11 @@ def test_normalization():
     assert normalize_ingredient("eggs") == "egg"
     assert normalize_ingredient("Chicken breast") == "chicken"
     assert normalize_ingredient("  КУРИЦА ") == "chicken"
+    assert normalize_ingredient("Курица") == normalize_ingredient("chicken")
+
+def test_ai_markdown_asterisks_are_removed():
+    assert clean_ai_answer("**Шаг 1.** *Разогрейте* духовку.") == "Шаг 1. Разогрейте духовку."
+    assert clean_ai_answer("* Первый пункт\n* Второй пункт") == "• Первый пункт\n• Второй пункт"
 
 def test_always_three():
     ranked=rank_recipes([{ "id":str(n), "ingredients":[{"name":"x","is_staple":False}],"prep_time_minutes":n} for n in range(5)], ["unknown"])
@@ -80,7 +85,12 @@ def test_api_validation_and_feedback_idempotency(monkeypatch):
         client=TestClient(app)
         assert client.post("/api/recommendations",json={"ingredients":[]}).status_code==422
         assert "at least one ingredient" in client.post("/api/recommendations",json={"ingredients":[]}).text.lower()
-        assert len(client.post("/api/recommendations",json={"ingredients":["rice"]}).json())==3
+        invalid=client.post("/api/recommendations",json={"ingredients":["asdfgh"]})
+        assert invalid.status_code==422
+        found=client.post("/api/recommendations",json={"ingredients":["rice"]})
+        assert found.status_code==200 and len(found.json()["recipes"])==3
+        assert all(item["match_percent"]>0 for item in found.json()["recipes"])
+        assert found.json()["trial_remaining"]==2
         limited=client.post("/api/recommendations",json={"ingredients":["rice"],"equipment_available":["stove","pot","frying pan"],"max_prep_time_minutes":45})
         assert limited.status_code==200 and len(limited.json())==3
         recipe=client.get("/api/recipes/chicken-rice").json()
@@ -89,6 +99,12 @@ def test_api_validation_and_feedback_idempotency(monkeypatch):
         recipes=client.get("/api/recipes?category=breakfast&max_prep_time_minutes=15&max_calories=400&sort_by=calories")
         assert recipes.status_code==200 and len(recipes.json())==3
         assert all(item["category"]=="breakfast" and item["prep_time_minutes"]<=15 for item in recipes.json())
+        russian_search=client.get("/api/recipes?q=Курица")
+        english_search=client.get("/api/recipes?q=chicken")
+        assert russian_search.status_code==200 and russian_search.json()
+        assert {r["id"] for r in russian_search.json()}=={r["id"] for r in english_search.json()}
+        categories=client.get("/api/categories").json()
+        assert len(categories)==len(set(categories)) and all(value==value.lower() for value in categories)
         user_id="22345678-1234-5678-1234-567812345678"
         saved=client.post("/api/favorites",json={"user_id":user_id,"recipe_id":"chicken-rice"})
         assert saved.status_code==201

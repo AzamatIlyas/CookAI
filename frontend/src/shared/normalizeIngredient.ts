@@ -1,5 +1,6 @@
 const aliases:Record<string,string>={
-  курица:'chicken', рис:'rice', картофель:'potato', помидор:'tomato', яйцо:'egg', сыр:'cheese', молоко:'milk', лук:'onion', чеснок:'garlic',
+  курица:'chicken', курицу:'chicken', курицей:'chicken', курицы:'chicken', рис:'rice', картофель:'potato', картошка:'potato', картошку:'potato', помидор:'tomato', помидоры:'tomato', помидоров:'tomato', яйцо:'egg', яйца:'egg', сыр:'cheese', сыра:'cheese', молоко:'milk', лук:'onion', чеснок:'garlic',
+  говядина:'beef', говядину:'beef', свинина:'pork', свинину:'pork', морепродукты:'seafood', кинза:'cilantro', 'оливковое масло':'olive oil', 'растительное масло':'vegetable oil', фасоль:'green bean', 'стручковая фасоль':'green bean', 'зелёная фасоль':'green bean', 'зеленая фасоль':'green bean',
   'chicken breast':'chicken','chicken breasts':'chicken','chicken fillet':'chicken','chicken fillets':'chicken',
   tomatoes:'tomato',potatoes:'potato',eggs:'egg',
 };
